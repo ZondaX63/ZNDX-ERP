@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { APPS, appForPath } from "@/lib/apps";
 
-describe("Nox Cloud app ownership", () => {
+describe("ZNDX ERP app ownership", () => {
   it("maps pages to owning apps", () => {
     expect(appForPath("/pos")).toBe("sales");
     expect(appForPath("/faturalar/yeni")).toBe("sales");

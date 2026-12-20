@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Safe NoxCloud production update. Touches only the noxcloud-prod stack; never removes volumes.
+# Safe ZNDX ERP production update. Touches only the noxcloud-prod stack; never removes volumes.
 # Usage: ./deploy/deploy.sh            (app + schema)   |   ./deploy/deploy.sh --services  (also pull/recreate db/auth/rest/storage)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 C="docker compose -f docker-compose.prod.yml --env-file .env.production"
 [ -f .env.production ] || { echo ".env.production missing"; exit 1; }
 set -a; . ./.env.production; set +a
+# Upgrade the former default sender while respecting a custom sender name.
+if [ "${SMTP_SENDER_NAME:-}" = "Nox Cloud" ]; then
+  export SMTP_SENDER_NAME="ZNDX ERP"
+fi
 
 git pull --ff-only
 SHA=$(git rev-parse --short HEAD)

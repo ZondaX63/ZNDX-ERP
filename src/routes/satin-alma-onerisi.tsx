@@ -15,9 +15,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/satin-alma-onerisi")({
   head: () => ({
     meta: [
-      { title: "Satın Alma Önerisi | Nox Cloud" },
+      { title: "Satın Alma Önerisi | ZNDX ERP" },
       { name: "description", content: "Kritik stok ve son 90 günlük satış hızına göre önerilen satın alma miktarları." },
-      { property: "og:title", content: "Satın Alma Önerisi | Nox Cloud" },
+      { property: "og:title", content: "Satın Alma Önerisi | ZNDX ERP" },
       { property: "og:description", content: "Kritik stok ve satış hızına göre tedarikçi bazlı sipariş listesi." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -17,9 +17,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/depolar")({
   head: () => ({
     meta: [
-      { title: "Depolar & Transfer | Nox Cloud" },
+      { title: "Depolar & Transfer | ZNDX ERP" },
       { name: "description", content: "Şube ve araç depolarını tanımlayın, depolar arası stok transferi yapın." },
-      { property: "og:title", content: "Depolar & Transfer | Nox Cloud" },
+      { property: "og:title", content: "Depolar & Transfer | ZNDX ERP" },
       { property: "og:description", content: "Çoklu depo stok dağılımı ve transfer geçmişi." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

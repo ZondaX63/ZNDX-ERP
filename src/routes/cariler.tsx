@@ -29,9 +29,9 @@ type Partner = Tables<"business_partners">;
 export const Route = createFileRoute("/cariler")({
   head: () => ({
     meta: [
-      { title: "Cari Hesaplar | Nox Cloud" },
+      { title: "Cari Hesaplar | ZNDX ERP" },
       { name: "description", content: "Müşteri ve tedarikçi bakiyeleri, kredi limitleri ve iskonto kademeleri." },
-      { property: "og:title", content: "Cari Hesaplar | Nox Cloud" },
+      { property: "og:title", content: "Cari Hesaplar | ZNDX ERP" },
       { property: "og:description", content: "Müşteri ve tedarikçi bakiyeleri, kredi limitleri ve iskonto kademeleri." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

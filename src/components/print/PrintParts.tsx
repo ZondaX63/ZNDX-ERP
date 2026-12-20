@@ -59,7 +59,7 @@ export function PrintFooter({ note }: { note?: string | null | undefined }) {
   return (
     <footer className="print-keep mt-8 border-t pt-3 text-[10px] text-muted-foreground">
       {note && <p className="mb-2 whitespace-pre-wrap">{note}</p>}
-      <div className="flex justify-between"><span>Bu belge Nox Cloud ile oluşturulmuştur.</span><span className="num">{new Date().toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}</span></div>
+      <div className="flex justify-between"><span>Bu belge ZNDX ERP ile oluşturulmuştur.</span><span className="num">{new Date().toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}</span></div>
     </footer>
   );
 }

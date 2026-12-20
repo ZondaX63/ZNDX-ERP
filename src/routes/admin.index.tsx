@@ -21,9 +21,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/admin/")({
   head: () => ({
     meta: [
-      { title: "Platform Yönetimi | Nox Cloud" },
+      { title: "Platform Yönetimi | ZNDX ERP" },
       { name: "description", content: "Şirketler, lisans süreleri, ödemeler ve misafir denetim girişi." },
-      { property: "og:title", content: "Platform Yönetimi | Nox Cloud" },
+      { property: "og:title", content: "Platform Yönetimi | ZNDX ERP" },
       { property: "og:description", content: "Şirketler, lisans süreleri, ödemeler ve misafir denetim girişi." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

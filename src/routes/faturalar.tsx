@@ -21,9 +21,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/faturalar")({
   head: () => ({
     meta: [
-      { title: "Faturalar & Belgeler | Nox Cloud" },
+      { title: "Faturalar & Belgeler | ZNDX ERP" },
       { name: "description", content: "Alış ve satış faturaları, iadeler, siparişler ve teklifler." },
-      { property: "og:title", content: "Faturalar & Belgeler | Nox Cloud" },
+      { property: "og:title", content: "Faturalar & Belgeler | ZNDX ERP" },
       { property: "og:description", content: "Alış ve satış faturaları, iadeler, siparişler ve teklifler." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

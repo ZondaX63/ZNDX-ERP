@@ -26,9 +26,9 @@ type DialogKind = "account" | "income" | "expense" | "transfer" | null;
 export const Route = createFileRoute("/kasa-banka")({
   head: () => ({
     meta: [
-      { title: "Kasa & Banka | Nox Cloud" },
+      { title: "Kasa & Banka | ZNDX ERP" },
       { name: "description", content: "Nakit, banka ve kredi kartı hesapları; para giriş, çıkış ve virman işlemleri." },
-      { property: "og:title", content: "Kasa & Banka | Nox Cloud" },
+      { property: "og:title", content: "Kasa & Banka | ZNDX ERP" },
       { property: "og:description", content: "Nakit, banka ve kredi kartı hesapları; para giriş, çıkış ve virman işlemleri." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

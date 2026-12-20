@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { companyRows } from "@/lib/operations";
 
-/** Shared read queries for data reused across Nox Cloud apps. Writes stay in RPCs; keys match existing invalidations. */
+/** Shared read queries for data reused across ZNDX ERP apps. Writes stay in RPCs; keys match existing invalidations. */
 export const accountsQuery = (companyId: string, activeOnly = false) =>
   queryOptions({
     queryKey: ["accounts", companyId, activeOnly ? "active" : "all"],

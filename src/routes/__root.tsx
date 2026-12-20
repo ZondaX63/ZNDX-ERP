@@ -74,8 +74,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Nox Cloud" },
-      { name: "description", content: "Nox Cloud: NoxStock, NoxSales ve NoxFinance uygulamalarıyla stok, satış ve finans yönetimi." },
+      { title: "ZNDX ERP" },
+      { name: "description", content: "ZNDX ERP: ZNDX Stok, ZNDX Satış ve ZNDX Finans uygulamalarıyla stok, satış ve finans yönetimi." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

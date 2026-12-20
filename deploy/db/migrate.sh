@@ -1,5 +1,5 @@
 #!/bin/sh
-# NoxCloud production schema runner (one-shot container).
+# ZNDX ERP production schema runner (one-shot container).
 # - Applies init_schema.sql ONLY when the database has never been initialised.
 # - Then applies deploy/migrations/*.sql files that were not applied before (forward-only, additive).
 # - Never drops or truncates anything. Safe to run on every deploy.

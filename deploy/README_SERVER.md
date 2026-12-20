@@ -1,4 +1,4 @@
-# NoxCloud — Bağımsız Production Kurulumu (Oracle Cloud)
+# ZNDX ERP — Bağımsız Production Kurulumu (Oracle Cloud)
 
 Lovable Cloud geliştirme ortamı olarak kalır. Bu yığın kendi PostgreSQL, Auth (GoTrue), REST (PostgREST) ve Storage servisleriyle Lovable'a bağımlı olmadan çalışır.
 
@@ -12,6 +12,8 @@ Lovable Cloud geliştirme ortamı olarak kalır. Bu yığın kendi PostgreSQL, A
 | PostgreSQL | noxcloud_db | dışarı kapalı |
 
 Kalıcı veri: `noxcloud_pgdata` (veritabanı) ve `noxcloud_storage` (ürün görselleri) named volume'leri.
+
+ZNDX ERP için mevcut Compose proje adı, konteynerler, volume'ler, yedek yolları ve migration kayıtları aynı teknik kimlikleri kullanır. Böylece marka geçişinde mevcut veritabanı, görseller ve geri yükleme geçmişi kullanılmaya devam eder. Yeni alan adı tanımlandığında DNS, Caddy, `SITE_URL` ve varsa Lovable yayın adresi birlikte güncellenmelidir.
 
 ## 1. Tek seferlik hazırlık
 1. Eski test konteyneri varsa durdur (volume içermez): `docker stop noxcloud && docker rm noxcloud`
@@ -41,6 +43,7 @@ noxcloudapp.duckdns.org {
 ## 2. Manuel ayarlar
 - **DNS:** `noxcloudapp.duckdns.org` → sunucu IP (DuckDNS). Oracle VCN'de yalnızca 80/443 açık olsun.
 - **SMTP:** `SMTP_HOST/PORT/USER/PASS/ADMIN_EMAIL` (ör. Gmail uygulama şifresi, Brevo, Resend SMTP). Hesap açılışında şifre e-postaya yazılmaz; şifre belirleme bağlantısı gönderilir. `SITE_URL` doğru HTTPS adresi olmalıdır.
+- **Gönderen adı:** `.env.production` içindeki `SMTP_SENDER_NAME` için `ZNDX ERP` kullanın. Güncelleme scripti eski varsayılan gönderen adını otomatik olarak yeni markaya çevirir.
 
 - **Döviz kuru otomatiği (opsiyonel):** crontab: `0 16 * * 1-5 curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://noxcloudapp.duckdns.org/api/public/jobs/fx-rates`
 - **GitHub Secrets** (repo → Settings → Environments → production): `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PORT` (ops.), `DEPLOY_PATH` (sunucudaki repo klasörü).

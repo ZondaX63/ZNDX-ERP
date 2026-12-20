@@ -228,7 +228,7 @@ function Shell({
           ))}
         </nav>
         <PageHeader
-          eyebrow={activeApp?.id === "cloud" ? "Nox Cloud" : `Nox Cloud · ${activeApp?.name}`}
+          eyebrow={activeApp?.id === "cloud" ? "ZNDX ERP" : `ZNDX ERP · ${activeApp?.name}`}
           title={title}
           badges={
             <>
@@ -267,7 +267,7 @@ function Shell({
         <main className="min-w-0 flex-1 p-4 md:p-6">
           {blocked ? (
             <div role="alert" className="rounded-xl border bg-card p-6 text-muted-foreground">
-              {expired ? "Lisans süreniz dolmuş. Yenileme için Nox Cloud ile iletişime geçin." : !pageLicensed(path,access.data?.apps,access.data?.modules) ? "Bu uygulama veya modül lisansınızda yer almıyor." : "Bu sayfaya erişim yetkiniz yok. Şirket yöneticinizden yetki isteyin."}
+              {expired ? "Lisans süreniz dolmuş. Yenileme için ZNDX ERP ile iletişime geçin." : !pageLicensed(path,access.data?.apps,access.data?.modules) ? "Bu uygulama veya modül lisansınızda yer almıyor." : "Bu sayfaya erişim yetkiniz yok. Şirket yöneticinizden yetki isteyin."}
             </div>
           ) : (
             children

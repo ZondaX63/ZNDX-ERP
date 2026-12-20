@@ -1,4 +1,4 @@
-# NoxCloud independent production stack (Oracle Cloud). Usage: see deploy/README_SERVER.md
+# ZNDX ERP independent production stack (Oracle Cloud). Usage: see deploy/README_SERVER.md
 # All ports bind to 127.0.0.1 only; Caddy on the host terminates TLS and routes paths.
 # Data lives in named volumes (noxcloud_pgdata, noxcloud_storage). NEVER run `down -v` or `volume prune`.
 name: noxcloud-prod
@@ -57,7 +57,7 @@ services:
       GOTRUE_SMTP_USER: ${SMTP_USER}
       GOTRUE_SMTP_PASS: ${SMTP_PASS}
       GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}
-      GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-Nox Cloud}
+      GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-ZNDX ERP}
       GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify

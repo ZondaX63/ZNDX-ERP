@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Disaster-recovery restore for NoxCloud PostgreSQL dumps created by deploy/backup.sh.
+# Disaster-recovery restore for ZNDX ERP PostgreSQL dumps created by deploy/backup.sh.
 # Usage: bash deploy/restore.sh /var/backups/noxcloud/daily/noxcloud_YYYYMMDD_HHMMSS.dump.gz
 set -euo pipefail
 

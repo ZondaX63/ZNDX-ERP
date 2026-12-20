@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Automated PostgreSQL GFS backup (daily/weekly/monthly/yearly) for NoxCloud.
+# Automated PostgreSQL GFS backup (daily/weekly/monthly/yearly) for ZNDX ERP.
 # Records completion into public.system_backups so /ayarlar shows the latest backup time.
 set -euo pipefail
 

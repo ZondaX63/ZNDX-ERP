@@ -54,12 +54,12 @@ export const Route = createFileRoute("/faturalar_/yeni")({
   }),
   head: () => ({
     meta: [
-      { title: "Yeni Belge | Nox Cloud" },
+      { title: "Yeni Belge | ZNDX ERP" },
       {
         name: "description",
         content: "Yeni alış/satış faturası, iade, sipariş veya teklif oluşturun.",
       },
-      { property: "og:title", content: "Yeni Belge | Nox Cloud" },
+      { property: "og:title", content: "Yeni Belge | ZNDX ERP" },
       {
         property: "og:description",
         content: "Yeni alış/satış faturası, iade, sipariş veya teklif oluşturun.",

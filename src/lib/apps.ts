@@ -2,11 +2,11 @@
 export type AppId = "cloud" | "stock" | "sales" | "finance" | "people";
 export type LicensedApp = Exclude<AppId, "cloud">;
 export const APPS: { id: AppId; name: string; tagline: string; home: string; paths: string[] }[] = [
-  { id: "cloud", name: "Nox Cloud", tagline: "Platform & yönetim", home: "/ozet", paths: ["/ozet", "/kullanicilar", "/ayarlar"] },
-  { id: "stock", name: "NoxStock", tagline: "Stok & depo", home: "/urunler", paths: ["/urunler", "/stok-hareketleri", "/sayim", "/depolar", "/etiketler", "/satin-alma-onerisi"] },
-  { id: "sales", name: "NoxSales", tagline: "Satış & POS", home: "/pos", paths: ["/pos", "/faturalar", "/irsaliyeler"] },
-  { id: "finance", name: "NoxFinance", tagline: "Cari & finans", home: "/cariler", paths: ["/cariler", "/kasa-banka", "/tahsilatlar", "/cek-senet", "/vade-takibi", "/raporlar"] },
-  { id: "people", name: "NoxPeople", tagline: "Personel & ödemeler", home: "/hesabim", paths: ["/personel", "/hesabim"] },
+  { id: "cloud", name: "ZNDX ERP", tagline: "Platform & yönetim", home: "/ozet", paths: ["/ozet", "/kullanicilar", "/ayarlar"] },
+  { id: "stock", name: "ZNDX Stok", tagline: "Stok & depo", home: "/urunler", paths: ["/urunler", "/stok-hareketleri", "/sayim", "/depolar", "/etiketler", "/satin-alma-onerisi"] },
+  { id: "sales", name: "ZNDX Satış", tagline: "Satış & POS", home: "/pos", paths: ["/pos", "/faturalar", "/irsaliyeler"] },
+  { id: "finance", name: "ZNDX Finans", tagline: "Cari & finans", home: "/cariler", paths: ["/cariler", "/kasa-banka", "/tahsilatlar", "/cek-senet", "/vade-takibi", "/raporlar"] },
+  { id: "people", name: "ZNDX Personel", tagline: "Personel & ödemeler", home: "/hesabim", paths: ["/personel", "/hesabim"] },
 ];
 export function appForPath(path: string): AppId {
   return APPS.find(a => a.paths.some(p => path === p || path.startsWith(p + "/")))?.id ?? "cloud";

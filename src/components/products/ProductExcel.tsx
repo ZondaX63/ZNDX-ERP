@@ -65,7 +65,7 @@ export function ProductExcel({ products }: { products: Product[] }) {
       const url = URL.createObjectURL(blob),
         a = document.createElement("a");
       a.href = url;
-      a.download = "NoxStock-urunler.xlsx";
+      a.download = "ZNDX-urunler.xlsx";
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {

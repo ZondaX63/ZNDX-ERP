@@ -1,4 +1,4 @@
-name: Deploy NoxCloud (production)
+name: Deploy ZNDX ERP (production)
 
 on:
   push:

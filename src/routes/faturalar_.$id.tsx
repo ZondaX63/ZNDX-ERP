@@ -24,9 +24,9 @@ import { amountInWords } from "@/lib/amount-words";
 export const Route = createFileRoute("/faturalar_/$id")({
   head: () => ({
     meta: [
-      { title: "Belge Detayı | Nox Cloud" },
+      { title: "Belge Detayı | ZNDX ERP" },
       { name: "description", content: "Fatura ve belge detayı, kalemler ve yazdırma." },
-      { property: "og:title", content: "Belge Detayı | Nox Cloud" },
+      { property: "og:title", content: "Belge Detayı | ZNDX ERP" },
       { property: "og:description", content: "Fatura ve belge detayı, kalemler ve yazdırma." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

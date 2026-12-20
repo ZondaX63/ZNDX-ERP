@@ -21,12 +21,12 @@ import { Badge } from "@/components/ui/badge";
 export const Route = createFileRoute("/ozet")({
   head: () => ({
     meta: [
-      { title: "Özet | Nox Cloud" },
+      { title: "Özet | ZNDX ERP" },
       {
         name: "description",
         content: "Kasa bakiyeleri, kritik stok uyarıları ve son hareketler tek ekranda.",
       },
-      { property: "og:title", content: "Nox Cloud — Stok, satış ve finans platformu" },
+      { property: "og:title", content: "ZNDX ERP — Stok, satış ve finans platformu" },
       {
         property: "og:description",
         content: "Kasa bakiyeleri, kritik stok uyarıları ve son hareketler tek ekranda.",

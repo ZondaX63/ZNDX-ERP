@@ -1,6 +1,6 @@
-# Noxstock
+# ZNDX ERP
 
-NoxStock isimli SaaS uygulaması: muhasebe, stok takibi, müşteri/tedarikçi cari takibi, kasa-banka hesapları ve ticari operasyon yönetimi.
+ZNDX ERP isimli SaaS uygulaması: muhasebe, stok takibi, müşteri/tedarikçi cari takibi, kasa-banka hesapları ve ticari operasyon yönetimi.
 
 Faz 1: Çekirdek şemayı ve tenant izolasyonu için RLS politikalarını kur.
 - Çoklu şirket (multi-tenancy) destekli veritabanı şeması ve Row Level Security (RLS) politikaları (products, product_oem_codes, business_partners, accounts, account_transactions, documents, document_items, stock_movements).
@@ -33,12 +33,14 @@ npm run dev
 ## Docker ile sunucuda çalıştırma
 
 ```bash
-git clone <repo-url> noxcloud && cd noxcloud
-docker compose up -d --build
+git clone <repo-url> ZNDX && cd ZNDX
+./deploy/setup.sh
+# SITE_URL ve SMTP ayarlarını .env.production dosyasında yapılandırın.
+./deploy/deploy.sh
 ```
 
-Uygulama `http://SUNUCU_IP:3000` adresinde açılır. Port `APP_PORT` ile değiştirilebilir.
-Bağlantı ayarları depodaki `.env` dosyasından okunur (yalnızca herkese açık anahtarlar içerir).
+Uygulama sunucuda varsayılan olarak `127.0.0.1:3100` adresinde çalışır. Port `APP_PORT` ile değiştirilebilir.
+HTTPS, SMTP, yedekleme ve diğer kurulum ayrıntıları için [sunucu kurulum kılavuzuna](deploy/README_SERVER.md) bakın.
 
-Güncelleme: `git pull && docker compose up -d --build`
-Loglar: `docker compose logs -f noxcloud`
+Güncelleme: `./deploy/deploy.sh`
+Loglar: `docker compose -f docker-compose.prod.yml --env-file .env.production logs -f app`

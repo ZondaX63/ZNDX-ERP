@@ -34,9 +34,9 @@ export function RatesBar() {
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border bg-card px-4 py-2.5 text-sm">
       <span className="text-xs font-medium text-muted-foreground">TCMB Döviz Satış</span>
       {SHOW.map((c) => (
-        <span key={c}><span className="text-muted-foreground">{c}</span> <span className="num font-medium">{rates.data?.[c] ? rates.data[c]!.rate.toLocaleString("tr-TR", { minimumFractionDigits: 4 }) : "—"}</span></span>
+        <span key={c}><span className="text-muted-foreground">{c}</span> <span className="num font-medium">{Number.isFinite(rates.data?.[c]?.rate) ? rates.data![c]!.rate.toLocaleString("tr-TR", { minimumFractionDigits: 4 }) : "—"}</span></span>
       ))}
-      <span className="text-xs text-muted-foreground">{date ? new Date(date).toLocaleDateString("tr-TR") : "Kur yok"}</span>
+      <span className="text-xs text-muted-foreground">{date ? new Date(date).toLocaleDateString("tr-TR") : rates.isLoading ? "Yükleniyor…" : rates.error ? "Kur alınamadı" : "Kur yok"}</span>
       <Button size="sm" variant="ghost" className="ml-auto h-7" disabled={busy} onClick={run}>
         <RefreshCw className={`mr-1 h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />Güncelle
       </Button>

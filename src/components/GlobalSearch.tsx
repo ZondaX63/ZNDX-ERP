@@ -35,15 +35,16 @@ export function GlobalSearch() {
         supabase.from("business_partners").select("id,name,phone,tax_number,balance").eq("company_id", cid).or(`name.ilike.${like},phone.ilike.${like},tax_number.ilike.${like}`).limit(6),
         supabase.from("documents").select("id,doc_number,type,grand_total").eq("company_id", cid).ilike("doc_number", like).limit(6),
       ]);
-      return { products: products.data ?? [], partners: partners.data ?? [], docs: docs.data ?? [] };
+      if (products.error && partners.error && docs.error) throw products.error;
+      return { products: products.data ?? [], partners: partners.data ?? [], docs: docs.data ?? [], partial: !!(products.error || partners.error || docs.error) };
     },
   });
   const go = (fn: () => void) => { setOpen(false); setTerm(""); fn(); };
   const empty = enabled && q.data && !q.data.products.length && !q.data.partners.length && !q.data.docs.length;
   return (
     <>
-      <Button variant="outline" size="sm" className="gap-2 text-muted-foreground" onClick={() => setOpen(true)} aria-label="Genel arama">
-        <Search className="size-4" /><span className="hidden lg:inline">Ara…</span><kbd className="hidden rounded border px-1 text-[10px] lg:inline">Ctrl K</kbd>
+      <Button variant="outline" size="sm" className="w-full max-w-md justify-start gap-2 bg-background text-muted-foreground" onClick={() => setOpen(true)} aria-label="Genel arama">
+        <Search className="size-4" /><span className="hidden min-w-0 flex-1 truncate text-left sm:inline">Ürün, cari veya belge ara…</span><kbd className="ml-auto hidden rounded border bg-card px-1.5 text-[10px] lg:inline">Ctrl K</kbd>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="overflow-hidden p-0">
@@ -53,6 +54,8 @@ export function GlobalSearch() {
         <CommandList>
           {!enabled && <p className="p-4 text-sm text-muted-foreground">En az 2 karakter yazın.</p>}
           {enabled && q.isLoading && <p className="p-4 text-sm text-muted-foreground">Aranıyor…</p>}
+          {enabled && q.error && <p role="alert" className="p-4 text-sm text-destructive">Arama sonuçları alınamadı.</p>}
+          {enabled && q.data?.partial && <p className="px-4 py-2 text-xs text-muted-foreground">Bazı sonuçlar alınamadı.</p>}
           {empty && <CommandEmpty>Sonuç bulunamadı.</CommandEmpty>}
           {!!q.data?.products.length && enabled && (
             <CommandGroup heading="Ürünler">

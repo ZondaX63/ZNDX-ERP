@@ -3,7 +3,12 @@ import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 const origin = 'https://id-preview--1ed8ed0e-3b06-4d85-865f-9b4a22429337.lovable.app';
 const output = resolve(process.argv[2] ?? 'public');
-for (const name of await readdir('src/assets')) {
+// Projects with code-native previews may not have an assets directory.
+const assetNames = await readdir('src/assets').catch(error => {
+ if (error.code === 'ENOENT') return [];
+ throw error;
+});
+for (const name of assetNames) {
  if (!name.endsWith('.asset.json')) continue;
  const asset = JSON.parse(await readFile(`src/assets/${name}`, 'utf8'));
  if (!asset.url.startsWith('/__l5e/assets-v1/')) continue;

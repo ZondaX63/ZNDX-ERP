@@ -1,8 +1,56 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, ShieldCheck, Layers, History, Check } from "lucide-react";
+import { ArrowUpRight, ShieldCheck, Layers, History, Package, ShoppingCart, Wallet, Users } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/MarketingShell";
-import { ProductShowcase, ShowcaseScreen } from "@/components/marketing/ProductShowcase";
+import { ProductShowcase } from "@/components/marketing/ProductShowcase";
+import { DashboardPreview } from "@/components/marketing/DashboardPreview";
+import { PlanOverview } from "@/components/marketing/PlanOverview";
 import { Button } from "@/components/ui/button";
-import screen from "@/assets/sales-screen.png.asset.json";
-export const Route = createFileRoute("/")({ head:()=>({meta:[{title:"ZNDX ERP | Stok, Satış, Finans ve Personel"},{name:"description",content:"ZNDX ERP ile stok, POS, cari hesap, kasa-banka ve personel yönetimini bir araya getirin. İşletmeniz için ön kayıt başvurusu yapın."},{property:"og:title",content:"ZNDX ERP — İşletmeniz için tek çalışma alanı"},{property:"og:description",content:"ZNDX Stok, ZNDX Satış, ZNDX Finans ve ZNDX Personel ile işletmenizin günlük operasyonlarını birlikte yönetin."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary_large_image"}]}),component:Home });
-function Home(){return <MarketingShell><main><section className="marketing-hero relative overflow-hidden bg-sidebar text-sidebar-foreground"><ShowcaseScreen src={screen.url} alt="" className="marketing-hero-image absolute inset-0 aspect-auto"/><div className="marketing-hero-shade absolute inset-0"/><div className="relative mx-auto max-w-7xl px-5 py-16 lg:px-8 lg:py-20"><p className="mb-6 flex items-center gap-2 text-xs font-medium uppercase"><span className="h-2 w-2 bg-sidebar-primary"/>İŞLETMENİZİN ORTAK ÇALIŞMA ALANI</p><h1 className="text-5xl font-semibold sm:text-6xl lg:text-7xl">ZNDX<span className="text-sidebar-primary"> ERP</span></h1><p className="mt-6 max-w-xl text-2xl font-medium leading-snug sm:text-3xl">Stoktan satışa,<br/>işletmenizin tamamı bir arada.</p><p className="mt-5 max-w-lg text-base leading-relaxed text-sidebar-foreground/80">Ürünleriniz, müşterileriniz, paranız ve ekibiniz aynı çalışma alanında. Günlük işlerinizi birbirinden kopuk ekranlar yerine birlikte yönetin.</p><div className="mt-8 flex flex-wrap gap-3"><Button asChild className="h-12 bg-sidebar-primary px-6 text-sidebar-primary-foreground hover:bg-sidebar-primary/90"><Link to="/on-kayit">Ön kayıt başvurusu<ArrowUpRight className="ml-2 size-4"/></Link></Button><Button asChild variant="outline" className="h-12 border-sidebar-foreground/30 bg-sidebar/60 px-6 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"><Link to="/uygulamalar">Uygulamaları incele</Link></Button></div><div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-xs text-sidebar-foreground/80">{["Şirketinize özel erişim","İhtiyacınıza göre modüller","Kontrollü hesap açılışı"].map(t=><span key={t} className="flex items-center gap-2"><Check className="size-4 text-sidebar-primary"/>{t}</span>)}</div></div></section><div className="border-b bg-card"><div className="mx-auto grid max-w-7xl grid-cols-2 gap-5 px-5 py-7 lg:grid-cols-4 lg:px-8">{[["ZNDX Stok","Stok & depo"],["ZNDX Satış","Satış & POS"],["ZNDX Finans","Cari & finans"],["ZNDX Personel","Personel & ödemeler"]].map(([title,text])=><div key={title} className="border-l-2 border-accent pl-4"><p className="text-lg font-semibold">{title}</p><p className="text-xs text-muted-foreground">{text}</p></div>)}</div></div><ProductShowcase/><section className="border-y bg-card"><div className="mx-auto max-w-7xl px-5 py-16 lg:px-8"><p className="mb-3 text-xs font-semibold uppercase text-muted-foreground">BİRBİRİNE BAĞLI İŞLER, TUTARLI KAYITLAR</p><h2 className="max-w-2xl text-3xl font-semibold">Sadece kayıt tutmayın.<br/>İşletmenizin bütününü görün.</h2><div className="mt-10 grid gap-8 md:grid-cols-3">{[[Layers,"İhtiyacınız kadar","Stok, satış, finans ve personel uygulamalarını işletmenizin ihtiyacına göre seçin. Modüller, kotalar ve lisans süresi size özel tanımlansın."],[History,"İzi kaybolmayan işlemler","Stok, cari ve kasa hareketleri bağlantılı ilerler. Hatalı işlemler gizlice değiştirilmez; iptal ve yeniden giriş izleri korunur."],[ShieldCheck,"Şirketinize özel alan","Şirket verileri birbirinden ayrılır. Çalışan erişimleri görev ve yetkilere göre belirlenir; yedekleme ve geri yükleme araçları sunulur."]].map(([Icon,title,text])=>{if(!Icon || typeof Icon === "string")return null;return <div key={String(title)}><Icon className="mb-5 size-7 text-primary"/><h3 className="mb-3 text-lg font-semibold">{String(title)}</h3><p className="text-sm leading-relaxed text-muted-foreground">{String(text)}</p></div>;})}</div></div></section><section className="mx-auto max-w-7xl px-5 py-16 lg:px-8"><div className="grid gap-8 md:grid-cols-2"><div><p className="mb-3 text-xs font-semibold uppercase text-muted-foreground">KONTROLLÜ BAŞLANGIÇ</p><h2 className="text-3xl font-semibold">İşletmenize uygun bir<br/>ZNDX ERP alanı açalım.</h2></div><div className="space-y-5">{[["01","Şirket bilgilerinizi paylaşın","Yetkili ve şirket bilgileriyle ön kayıt başvurunuzu tamamlayın."],["02","Lisansınız tanımlansın","Başvurunuz incelenir; ihtiyacınıza uygun uygulamalar, modüller ve kotalar belirlenir."],["03","Güvenle giriş yapın","Onaydan sonra e-postanıza gelen bağlantıyla şifrenizi belirleyin."]].map(([n,t,d])=><div key={n} className="flex gap-5 border-b pb-4"><span className="num text-sm text-muted-foreground">{n}</span><div><h3 className="font-semibold">{t}</h3><p className="mt-1 text-sm text-muted-foreground">{d}</p></div></div>)}</div></div><Button asChild className="mt-8 h-12 px-7"><Link to="/on-kayit">Ön kayıt başvurusu<ArrowUpRight className="ml-2 size-4"/></Link></Button></section></main></MarketingShell>;}
+
+export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "ZNDX ERP | Stok, Satış, Finans ve Personel" },
+    { name: "description", content: "ZNDX ERP ile stok, POS, cari hesap, kasa-banka ve personel yönetimini bir araya getirin." },
+    { property: "og:title", content: "ZNDX ERP — İşletmenizin kontrolü sizde." },
+    { property: "og:description", content: "Stok, satış, finans ve personel süreçlerinizi tek bulut ERP platformunda yönetin." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+  ] }),
+  component: Home,
+});
+
+const products = [
+  { name: "Stok", icon: Package, text: "Ürün, depo, barkod ve stok hareketlerini anlık takip edin." },
+  { name: "Satış", icon: ShoppingCart, text: "POS satıştan teklif, sipariş ve faturaya kadar işlemlerinizi yönetin." },
+  { name: "Finans", icon: Wallet, text: "Tahsilat, ödeme, cari, kasa ve banka hesaplarını kontrol edin." },
+  { name: "Personel", icon: Users, text: "Personel kartlarını, maaş, avans ve prim ödemelerini yönetin." },
+];
+
+function Home() {
+  return (
+    <MarketingShell><main>
+      <section className="marketing-hero relative overflow-hidden border-b">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 lg:grid-cols-[1fr_1.15fr] lg:px-8 lg:py-24">
+          <div>
+            <h1 className="max-w-xl text-5xl font-bold leading-[1.08] tracking-tight sm:text-6xl">İşletmenizin kontrolü <span className="text-primary">sizde.</span></h1>
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">Stok, satış, finans ve personel süreçlerinizi tek bir bulut ERP platformunda yönetin.</p>
+            <div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg"><Link to="/on-kayit">Deneme başvurusu<ArrowUpRight /></Link></Button><Button asChild variant="outline" size="lg"><Link to="/uygulamalar">Ürünü incele</Link></Button></div>
+          </div>
+          <DashboardPreview />
+        </div>
+      </section>
+      <section id="cozumler" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-12 lg:px-8">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{products.map(({ name, icon: Icon, text }) => <div key={name} className="rounded-xl border bg-card p-5"><div className="flex items-center gap-3"><Icon className="size-6 text-primary"/><h2 className="text-lg font-semibold">{name}</h2></div><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{text}</p></div>)}</div>
+      </section>
+      <PlanOverview />
+      <ProductShowcase />
+      <section className="border-y bg-card"><div className="mx-auto max-w-7xl px-5 py-16 lg:px-8">
+        <h2 className="text-3xl font-semibold tracking-tight">İşletmenizin bütününü görün.</h2>
+        <div className="mt-8 grid gap-6 md:grid-cols-3">{[
+          { icon: Layers, title: "İhtiyacınız kadar", text: "İşletmenize uygun uygulama, modül, kota ve lisans süresiyle başlayın." },
+          { icon: History, title: "İzi kaybolmayan işlemler", text: "Stok, cari ve kasa hareketleri bağlantılı ilerler; iptal ve yeniden giriş kayıtları korunur." },
+          { icon: ShieldCheck, title: "Şirketinize özel alan", text: "Kullanıcı yetkileri, şirket bazlı erişim ve yedekleme araçlarıyla verilerinizi yönetin." },
+        ].map(({ icon: Icon, title, text }) => <div key={title}><Icon className="mb-4 size-6 text-primary" /><h3 className="text-lg font-semibold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p></div>)}</div>
+      </div></section>
+      <section className="mx-auto max-w-7xl px-5 py-16 lg:px-8"><div className="rounded-xl border border-primary/25 bg-card p-8 sm:flex sm:items-center sm:justify-between sm:gap-8"><div><h2 className="text-3xl font-semibold tracking-tight">Birlikte başlayalım.</h2><p className="mt-3 max-w-xl text-muted-foreground">Şirket bilgilerinizi gönderin. Başvurunuz incelendikten sonra ZNDX ERP çalışma alanınız hazırlanır.</p></div><Button asChild size="lg" className="mt-5 shrink-0 sm:mt-0"><Link to="/on-kayit">Deneme başvurusu<ArrowUpRight/></Link></Button></div></section>
+    </main></MarketingShell>
+  );
+}

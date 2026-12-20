@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlatformAdmin } from "@/lib/platform";
 import { errMsg } from "@/lib/format";
+import { ThemeToggle } from "@/components/Theme";
 import { BrandMark } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,14 +55,15 @@ function AdminLogin() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-sidebar px-4 text-sidebar-foreground">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-8">
-        <div className="flex items-center gap-3"><BrandMark className="h-10 w-10" /><div><div className="font-semibold">ZNDX ERP Platform</div><div className="flex items-center gap-1 text-xs text-sidebar-primary"><ShieldCheck className="size-3" />Yönetici girişi</div></div></div>
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="absolute right-5 top-5"><ThemeToggle/></div>
+      <form onSubmit={submit} className="w-full max-w-md space-y-5 rounded-xl border bg-card p-8">
+        <div className="flex items-center gap-3"><BrandMark className="h-10 w-10" /><div><div className="font-semibold">ZNDX ERP Platform</div><div className="flex items-center gap-1 text-xs text-primary"><ShieldCheck className="size-3" />Yönetici girişi</div></div></div>
         {user && !isAdmin && !loading && <p className="rounded-md bg-destructive/20 p-2 text-xs">Şu an yönetici olmayan bir hesapla oturum açık. Yönetici hesabıyla giriş yapın.</p>}
         <div className="space-y-2"><Label htmlFor="ae">E-posta</Label><Input id="ae" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="bg-background text-foreground" /></div>
         <div className="space-y-2"><Label htmlFor="ap">Şifre</Label><Input id="ap" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="bg-background text-foreground" /></div>
         <Button className="w-full" disabled={busy}>Giriş yap</Button>
-        <a href="/auth" className="block text-center text-xs text-sidebar-foreground/60 underline">Şirket kullanıcı girişi</a>
+        <a href="/auth" className="block text-center text-xs text-muted-foreground underline">Şirket kullanıcı girişi</a>
       </form>
     </div>
   );

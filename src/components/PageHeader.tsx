@@ -18,18 +18,18 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "print:hidden flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 md:px-6",
+        "print:hidden flex flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-6 md:px-6",
         className,
       )}
     >
       <div className="min-w-0">
         {eyebrow && (
-          <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+          <div className="text-xs font-medium text-muted-foreground">
             {eyebrow}
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="truncate text-xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="break-words text-2xl font-semibold tracking-tight">{title}</h1>
           {badges}
         </div>
       </div>

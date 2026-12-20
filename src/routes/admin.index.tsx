@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
+import { LogOut, ShieldCheck, Building2, ClipboardList } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlatformAdmin, daysLeft } from "@/lib/platform";
 import { APPS, LICENSED_APPS } from "@/lib/apps";
+import { ThemeToggle } from "@/components/Theme";
+import { PageHeader } from "@/components/PageHeader";
 import { BrandLogo } from "@/components/BrandLogo";
 import { errMsg, money } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -43,11 +45,14 @@ function AdminPage() {
   if (loading || !user || !isAdmin) return <div className="p-10 text-muted-foreground">Yükleniyor…</div>;
   return (
     <div className="min-h-screen bg-background">
-      <header className="flex items-center justify-between bg-sidebar px-6 py-3 text-sidebar-foreground">
-        <div className="flex items-center gap-3"><BrandLogo /><span className="rounded bg-sidebar-primary px-2 py-0.5 text-[10px] font-semibold uppercase text-sidebar-primary-foreground">Platform admin</span></div>
-        <div className="flex items-center gap-3 text-xs"><span className="text-sidebar-foreground/70">{user.email}</span><Button size="sm" variant="ghost" onClick={async () => { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); navigate({ to: "/admin/giris", replace: true }); }}><LogOut className="mr-1 size-4" />Çıkış</Button></div>
+      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur sm:px-6">
+        <div className="flex items-center gap-3"><BrandLogo/><span className="hidden items-center gap-1 rounded-md bg-accent px-2 py-1 text-xs font-medium text-accent-foreground sm:flex"><ShieldCheck className="size-3.5"/>Platform yönetimi</span></div>
+        <div className="flex items-center gap-2"><span className="hidden max-w-48 truncate text-xs text-muted-foreground md:inline">{user.email}</span><ThemeToggle/><Button size="sm" variant="outline" onClick={async () => { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); navigate({ to: "/admin/giris", replace: true }); }}><LogOut className="size-4"/>Çıkış</Button></div>
       </header>
-      <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6"><Tabs defaultValue="registrations"><TabsList className="mb-6"><TabsTrigger value="registrations">Ön kayıt başvuruları</TabsTrigger><TabsTrigger value="licenses">Şirketler & lisanslar</TabsTrigger></TabsList><TabsContent value="registrations"><RegistrationInbox /></TabsContent><TabsContent value="licenses"><Dashboard /></TabsContent></Tabs></main>
+      <main className="mx-auto max-w-7xl px-4 pb-8 sm:px-6"><PageHeader title="Platform yönetimi" eyebrow="ZNDX ERP" className="px-0 md:px-0"/><Tabs defaultValue="registrations">
+        <TabsList className="mb-5 h-auto max-w-full flex-wrap justify-start gap-1"><TabsTrigger value="registrations" className="gap-2"><ClipboardList className="size-4"/>Ön kayıt başvuruları</TabsTrigger><TabsTrigger value="licenses" className="gap-2"><Building2 className="size-4"/>Şirketler & lisanslar</TabsTrigger></TabsList>
+        <TabsContent value="registrations"><RegistrationInbox /></TabsContent><TabsContent value="licenses"><Dashboard /></TabsContent>
+      </Tabs></main>
     </div>
   );
 }
@@ -66,19 +71,27 @@ function Dashboard() {
     return (list.data ?? []).map((r) => ({ ...r, apps: byId.get(r.company_id) ?? [...LICENSED_APPS] })) as Row[];
   } });
   const payments = useQuery({ queryKey: ["platform-payments"], queryFn: async () => { const { data, error } = await supabase.from("license_payments").select("*").order("paid_at", { ascending: false }).limit(20); if (error) throw error; return data; } });
+  const month = new Date().toISOString().slice(0, 7);
+  const monthPayments = useQuery({ queryKey: ["platform-month-payments", month], queryFn: async () => {
+    let total = 0;
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await supabase.from("license_payments").select("amount").gte("paid_at", `${month}-01`).lt("paid_at", `${new Date(Date.UTC(Number(month.slice(0,4)), Number(month.slice(5,7)), 1)).toISOString().slice(0,10)}`).order("id").range(offset, offset + 999);
+      if (error) throw error;
+      total += data.reduce((sum, payment) => sum + Number(payment.amount), 0);
+      if (data.length < 1000) return total;
+    }
+  } });
   if (q.isLoading) return <p>Yükleniyor…</p>;
   if (q.error) return <p className="text-destructive">{errMsg(q.error)}</p>;
   const rows = q.data ?? [];
   const names = new Map(rows.map((r) => [r.company_id, r.company_name]));
   const expiring = rows.filter((r) => { const d = daysLeft(r.expires_at); return d !== null && d <= 30; }).sort((a, b) => (a.expires_at ?? "").localeCompare(b.expires_at ?? ""));
-  const month = new Date().toISOString().slice(0, 7);
-  const monthTotal = (payments.data ?? []).filter((p) => p.paid_at.startsWith(month)).reduce((s, p) => s + Number(p.amount), 0);
   const kpis: [string, string][] = [
     ["Toplam şirket", String(rows.length)],
     ["Aktif lisans", String(rows.filter((r) => (daysLeft(r.expires_at) ?? 1) > 0).length)],
     ["30 gün içinde bitecek", String(rows.filter((r) => { const d = daysLeft(r.expires_at); return d !== null && d > 0 && d <= 30; }).length)],
     ["Süresi dolmuş", String(rows.filter((r) => (daysLeft(r.expires_at) ?? 1) <= 0).length)],
-    ["Bu ay tahsilat", money(monthTotal)],
+    ["Bu ay tahsilat", monthPayments.isLoading ? "…" : monthPayments.error ? "—" : money(monthPayments.data)],
   ];
   async function extend(r: Row, days: number) {
     const { error } = await supabase.rpc("platform_license_extend", { _company_id: r.company_id, _days: days });
@@ -95,7 +108,7 @@ function Dashboard() {
   const visible = rows.filter((r) => !s || `${r.company_name} ${r.owner_email ?? ""}`.toLocaleLowerCase("tr").includes(s));
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-5">{kpis.map(([l, v]) => <div key={l} className="rounded-lg border bg-card p-4"><div className="text-xs text-muted-foreground">{l}</div><div className="num mt-1 text-2xl font-semibold">{v}</div></div>)}</div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{kpis.map(([l, v]) => <div key={l} className="rounded-xl border bg-card p-5"><div className="text-xs text-muted-foreground">{l}</div><div className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{v}</div></div>)}</div>
       <section className="space-y-2">
         <h2 className="font-semibold">Yaklaşan ve dolan lisanslar</h2>
         {expiring.length === 0 ? <p className="text-sm text-muted-foreground">30 gün içinde biten lisans yok.</p> : (

@@ -36,7 +36,7 @@ export const Route = createFileRoute("/ozet")({
     ],
   }),
   component: () => (
-    <AppShell title="Özet">
+    <AppShell title="İşletme özeti">
       <Dashboard />
     </AppShell>
   ),

@@ -210,12 +210,13 @@
   *:has(> .print-modal) > :not(.print-modal) { display: none !important; }
   .print-modal > button { display: none !important; }
   .label-item { break-inside: avoid; }
-  body.thermal-print .document-print { display: none !important; }
-  body.thermal-print .thermal-receipt { display: block !important; width: 72mm; font-family: var(--font-mono); font-size: 10px; line-height: 1.35; }
+  .label-item, .label-item * { color: #000 !important; }
+  /* Termal fiş: sayfada yalnızca fiş kalır, uygulama kenar boşlukları sıfırlanır. */
+  body.thermal-print *:not(:has(.thermal-receipt)):not(.thermal-receipt):not(.thermal-receipt *) { display: none !important; }
+  html:has(body.thermal-print), body.thermal-print, body.thermal-print *:has(.thermal-receipt) { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; border: 0 !important; min-height: 0 !important; height: auto !important; }
 }
-@media print { body.thermal-print { margin: 0; } }
-@page thermal { size: 80mm auto; margin: 4mm; }
-body.thermal-print .thermal-receipt { page: thermal; }
+body.thermal-print .thermal-receipt { display: block !important; width: var(--receipt-w, 72mm); font-family: var(--font-mono); font-size: var(--receipt-font, 10px); line-height: 1.35; color: #000; }
+@media screen { body.thermal-print .thermal-receipt { position: absolute; left: -200vw; top: 0; } }
 
 /* Product landing uses the same tokens as the workspace in both themes. */
 .marketing-hero {

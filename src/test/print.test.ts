@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discountLabels, signatureLabels, vatBreakdown } from "@/lib/print";
+import { discountLabels, receiptLayout, receiptPageHeightMm, signatureLabels, vatBreakdown } from "@/lib/print";
 
 describe("print helpers", () => {
   it("KDV oran bazında matrah ve tutar ayrılır", () => {
@@ -16,5 +16,11 @@ describe("print helpers", () => {
   it("belge türüne göre imza alanı", () => {
     expect(signatureLabels("offer")).toEqual(["Hazırlayan", "Müşteri Onayı"]);
     expect(signatureLabels("sales_return")[0]).toBe("İade Eden");
+  });
+  it("termal fiş 80 mm ruloda 72 mm, 58 mm ruloda 48 mm basılır; sayfa boyu içeriğe göre uzar", () => {
+    expect(receiptLayout(80)).toMatchObject({ paper: 80, inner: 72 });
+    expect(receiptLayout(58)).toMatchObject({ paper: 58, inner: 48 });
+    expect(receiptPageHeightMm(378)).toBe(115);
+    expect(receiptPageHeightMm(756)).toBeGreaterThan(receiptPageHeightMm(378));
   });
 });

@@ -28,9 +28,29 @@ export function signatureLabels(type: string) {
   return ["Teslim Eden", "Teslim Alan"];
 }
 
-/** Termal fişi güvenilir şekilde yazdırır: sınıf baskı bittikten sonra kaldırılır. */
+export type ReceiptWidth = 58 | 80;
+const RECEIPT_KEY = "noxstock.receiptWidth";
+export const AUTO_RECEIPT_KEY = "noxstock.posAutoReceipt";
+export const PENDING_RECEIPT_KEY = "noxstock.printReceipt";
+export function receiptWidth(): ReceiptWidth { try { return localStorage.getItem(RECEIPT_KEY) === "58" ? 58 : 80; } catch { return 80; } }
+export function saveReceiptWidth(w: ReceiptWidth) { try { localStorage.setItem(RECEIPT_KEY, String(w)); } catch { /* özel mod */ } }
+/** Rulo kâğıtta yazdırılabilir genişlik ve yazı boyu. */
+export function receiptLayout(w: ReceiptWidth) { return w === 58 ? { paper: 58, inner: 48, font: 9 } : { paper: 80, inner: 72, font: 10 }; }
+/** Fiş sayfa boyu: içerik (px → mm) + üst kenar ve kesici payı. */
+export function receiptPageHeightMm(contentPx: number) { return Math.ceil((contentPx * 25.4) / 96) + 14; }
+
+/** Termal fişi rulo ölçüsünde yazdırır: sayfa genişliği kâğıda, boyu fişin içeriğine göre ayarlanır. */
 export function printThermal() {
-  document.body.classList.add("thermal-print");
-  window.addEventListener("afterprint", () => document.body.classList.remove("thermal-print"), { once: true });
+  const el = document.querySelector<HTMLElement>(".thermal-receipt");
+  if (!el) return;
+  const l = receiptLayout(receiptWidth());
+  const body = document.body;
+  body.style.setProperty("--receipt-w", `${l.inner}mm`);
+  body.style.setProperty("--receipt-font", `${l.font}px`);
+  body.classList.add("thermal-print");
+  const style = document.createElement("style");
+  style.textContent = `@page { size: ${l.paper}mm ${receiptPageHeightMm(el.getBoundingClientRect().height)}mm; margin: 3mm ${(l.paper - l.inner) / 2}mm 0; @bottom-right { content: none; } }`;
+  document.head.appendChild(style);
+  window.addEventListener("afterprint", () => { body.classList.remove("thermal-print"); style.remove(); }, { once: true });
   window.print();
 }

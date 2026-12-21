@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { useCompanyId } from "@/lib/company";
 import { financeHead, useFinanceData } from "@/lib/finance";
 import { calcTotals, errMsg, money, newOperationKey } from "@/lib/format";
+import { AUTO_RECEIPT_KEY, PENDING_RECEIPT_KEY } from "@/lib/print";
 import { useLatestRates } from "@/lib/fx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +53,8 @@ function Page() {
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
   const [help, setHelp] = useState(false);
+  const [autoReceipt, setAutoReceipt] = useState(false);
+  useEffect(() => { try { setAutoReceipt(localStorage.getItem(AUTO_RECEIPT_KEY) === "1"); } catch { /* özel mod */ } }, []);
   const [held, setHeld] = useState<{ id: string; at: string; partner: string; cart: any[]; discount: string; note: string }[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
   const holdKey = `noxstock.pos.held.${cid}`;
@@ -152,6 +155,7 @@ function Page() {
       toast.success("Satış tamamlandı");
       resetSale();
       await qc.invalidateQueries();
+      if (autoReceipt) { try { sessionStorage.setItem(PENDING_RECEIPT_KEY, data); } catch { /* özel mod */ } }
       nav({ to: "/faturalar/$id", params: { id: data } });
     } catch (e) {
       toast.error(errMsg(e));
@@ -385,6 +389,10 @@ function Page() {
           <span>Toplam</span>
           <span className="num">{money(totals.grand)}</span>
         </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-4" checked={autoReceipt} onChange={(e) => { setAutoReceipt(e.target.checked); try { localStorage.setItem(AUTO_RECEIPT_KEY, e.target.checked ? "1" : "0"); } catch { /* özel mod */ } }} />
+          Satış sonrası termal fiş yazdır
+        </label>
         <Button
           className="w-full"
           disabled={!canCheckout}

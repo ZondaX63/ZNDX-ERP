@@ -1,7 +1,7 @@
 import { useLicenseModules } from "@/lib/license";
 import { Can } from "@/lib/permissions";
 import { overdueDays } from "@/lib/due";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Printer, XCircle } from "lucide-react";
@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PrintFooter, PrintHeader, PrintParty, PrintSignatures, usePrintCompany } from "@/components/print/PrintParts";
-import { discountLabels, printThermal, signatureLabels, vatBreakdown } from "@/lib/print";
+import { PENDING_RECEIPT_KEY, discountLabels, printThermal, receiptWidth, saveReceiptWidth, signatureLabels, vatBreakdown, type ReceiptWidth } from "@/lib/print";
 import { amountInWords } from "@/lib/amount-words";
 
 export const Route = createFileRoute("/faturalar_/$id")({
@@ -97,6 +97,17 @@ function DocDetail() {
     },
   });
 
+  const [paper, setPaper] = useState<ReceiptWidth>(80);
+  useEffect(() => { setPaper(receiptWidth()); }, []);
+  const receiptReady = !!doc.data && !settings.isLoading;
+  // POS'ta "satış sonrası fiş yazdır" açıksa satıştan gelen belge bir kez otomatik yazdırılır.
+  useEffect(() => {
+    if (!receiptReady) return;
+    try { if (sessionStorage.getItem(PENDING_RECEIPT_KEY) !== id) return; sessionStorage.removeItem(PENDING_RECEIPT_KEY); } catch { return; }
+    const t = setTimeout(printThermal, 200);
+    return () => clearTimeout(t);
+  }, [receiptReady, id]);
+
   async function cancel() {
     setBusy(true);
     const { error } = await supabase.rpc("document_cancel", { _document_id: id, _reason: reason });
@@ -119,7 +130,7 @@ function DocDetail() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Can perm="documents.create"><Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button></Can>)}{["sale_invoice","purchase_invoice","pos_sale"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&d.business_partner_id&&hasModule("returns")&&<Can perm="documents.create"><Button variant="outline" onClick={()=>setReturnOpen(true)}>İade oluştur</Button></Can>}{d.type==="pos_sale"&&<Button variant="outline" onClick={printThermal}>Termal fiş yazdır</Button>}{EINVOICE_DOC_TYPES.includes(d.type)&&!["draft","cancelled"].includes(d.status)&&<Button variant="outline" onClick={()=>setEinvOpen(true)}>e-Fatura / e-Arşiv</Button>}</div>
+      <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Can perm="documents.create"><Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button></Can>)}{["sale_invoice","purchase_invoice","pos_sale"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&d.business_partner_id&&hasModule("returns")&&<Can perm="documents.create"><Button variant="outline" onClick={()=>setReturnOpen(true)}>İade oluştur</Button></Can>}{d.type==="pos_sale"&&<><Button variant="outline" onClick={printThermal}>Termal fiş yazdır</Button><select aria-label="Fiş kâğıdı genişliği" className="h-9 rounded-md border bg-background px-2 text-sm" value={paper} onChange={(e)=>{const w=e.target.value==="58"?58:80;setPaper(w);saveReceiptWidth(w);}}><option value={80}>80 mm fiş</option><option value={58}>58 mm fiş</option></select></>}{EINVOICE_DOC_TYPES.includes(d.type)&&!["draft","cancelled"].includes(d.status)&&<Button variant="outline" onClick={()=>setEinvOpen(true)}>e-Fatura / e-Arşiv</Button>}</div>
       {(["sale_invoice", "purchase_invoice", "sales_return", "purchase_return", "pos_sale"].includes(d.type)) && (() => {
         const remaining = Number(d.grand_total) - Number(d.paid_amount);
         const late = overdueDays(d.due_date, remaining, d.status);
@@ -154,8 +165,8 @@ function DocDetail() {
       {d.type === "pos_sale" && <div className="thermal-receipt hidden">
         <div className="text-center"><div className="font-semibold">{c?.name ?? companyName}</div><div>{companyAddress}</div><div>{settings.data?.phone}</div>{c?.tax_number && <div>VKN {c.tax_number}</div>}</div>
         <div className="my-1 border-t border-dashed" /><div className="flex justify-between"><span>{d.doc_number}</span><span>{dateTime(d.doc_date)}</span></div><div className="my-1 border-t border-dashed" />
-        {d.document_items.map((it) => <div key={it.id}><div>{it.product_name_snapshot}</div><div className="flex justify-between"><span>{qty(it.quantity)} x {money(it.unit_price, d.currency)}</span><span>{money(it.total, d.currency)}</span></div></div>)}
-        <div className="my-1 border-t border-dashed" /><div className="flex justify-between"><span>KDV</span><span>{money(d.vat_total, d.currency)}</span></div><div className="flex justify-between text-sm font-semibold"><span>TOPLAM</span><span>{money(d.grand_total, d.currency)}</span></div>
+        {d.document_items.map((it) => <div key={it.id}><div className="break-words">{it.product_name_snapshot}</div><div className="flex justify-between"><span>{qty(it.quantity)} x {money(it.unit_price, d.currency)}</span><span>{money(it.total, d.currency)}</span></div></div>)}
+        <div className="my-1 border-t border-dashed" /><div className="flex justify-between"><span>KDV</span><span>{money(d.vat_total, d.currency)}</span></div><div className="flex justify-between text-[1.3em] font-bold"><span>TOPLAM</span><span>{money(d.grand_total, d.currency)}</span></div>
         <div className="my-1 border-t border-dashed" /><p className="whitespace-pre-wrap text-center">{settings.data?.receipt_footer || "Teşekkür ederiz"}</p>
       </div>}
       <div className="document-print print-doc relative overflow-hidden print:overflow-visible rounded-lg border bg-card p-5 shadow-sm md:p-10">

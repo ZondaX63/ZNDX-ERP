@@ -72,7 +72,9 @@ def seed(cid):
     accounts = [card("accounts", "name", name, type=kind, currency="TRY") for name, kind in [("Merkez Nakit Kasa", "cash"), ("Demo Ticari Banka", "bank"), ("Demo POS Hesabı", "credit_card")]]
     for i, account in enumerate(accounts):
         rpc("account_post", f"opening-{i}", _account_id=account, _type="opening", _amount=500000 if i == 1 else 50000, _description="Demo başlangıç sermayesi", _transaction_date=month_date(now, 5))
-    partners = [card("business_partners", "name", name, type="supplier" if i > 4 else "customer", tax_number=f"00000000{i:02}", tax_office="Demo Vergi Dairesi", address="Hayali adres — İstanbul", discount1=5 if i == 0 else 0) for i, name in enumerate(["Yıldız Filo — Demo", "Anadolu Servis — Demo", "Kaya Teknik — Demo", "Mavi Lojistik — Demo", "Perakende Müşteri — Demo", "Atlas Toptan — Demo", "Ufuk Parça — Demo", "Marmara Dağıtım — Demo"])]
+    partners = [card("business_partners", "name", name, type="supplier" if i > 4 else "customer", tax_number=f"00000000{i:02}", tax_office="Demo Vergi Dairesi", address="Hayali Sanayi Sitesi No: 1", district="Kadıköy", city="İstanbul", discount1=5 if i == 0 else 0) for i, name in enumerate(["Yıldız Filo — Demo", "Anadolu Servis — Demo", "Kaya Teknik — Demo", "Mavi Lojistik — Demo", "Perakende Müşteri — Demo", "Atlas Toptan — Demo", "Ufuk Parça — Demo", "Marmara Dağıtım — Demo"])]
+    # Eski pilot kurulumlarında il/ilçe boş kalan demo carileri tamamla (yalnızca işaretli pilot şirket).
+    request("PATCH", "business_partners?company_id=eq." + cid + "&city=is.null", {"address": "Hayali Sanayi Sitesi No: 1", "district": "Kadıköy", "city": "İstanbul"})
     names = ["Yağ Filtresi", "Hava Filtresi", "Polen Filtresi", "Yakıt Filtresi", "Ön Fren Balatası", "Arka Fren Balatası", "Fren Diski", "Debriyaj Seti", "Triger Seti", "V Kayışı", "Amortisör", "Buji", "Motor Yağı 5W30", "Antifriz", "Silecek Takımı", "Rulman", "Su Pompası", "Termostat"]
     products = []
     for i, name in enumerate(names):

@@ -19,6 +19,8 @@
  */
 
 @theme inline {
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -68,6 +70,9 @@
 }
 
 :root {
+  /* e-belge önizleme kâğıdı: temadan bağımsız beyaz zemin, siyah yazı */
+  --paper: oklch(1 0 0);
+  --paper-ink: oklch(0.15 0 0);
   color-scheme: light;
   --radius: 0.625rem;
   --background: oklch(0.97 0.006 215);

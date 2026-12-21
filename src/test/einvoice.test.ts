@@ -29,6 +29,15 @@ describe("e-fatura", () => {
   it("adresin sonundaki ilçe/ili ayırır", () => {
     expect(splitAddress("Atatürk Blv. 5, Çankaya / Ankara")).toEqual({ street: "Atatürk Blv. 5", district: "Çankaya", city: "Ankara" });
     expect(splitAddress("Sanayi Sitesi 3").city).toBe("");
+    expect(splitAddress("Sanayi Sit. No: 5/3")).toEqual({ street: "Sanayi Sit. No: 5/3", district: "", city: "" });
+  });
+
+  it("il ve ilçe kart alanlarından alınır; eksikse gönderim engellenir", () => {
+    const ok = buildEInvoice({ ...source, partner: { name: "Demir Oto Ltd.", tax_number: "9876543210", tax_office: "Çankaya", address: "Atatürk Blv. No: 5/3", district: "Çankaya", city: "Ankara" } }, "TEMELFATURA");
+    expect(ok.issues).toEqual([]);
+    expect(ok.invoice.customer).toMatchObject({ street: "Atatürk Blv. No: 5/3", district: "Çankaya", city: "Ankara" });
+    const missing = buildEInvoice({ ...source, partner: { name: "Demir Oto Ltd.", tax_number: "9876543210", tax_office: "Çankaya", address: "Atatürk Blv. No: 5/3" } }, "TEMELFATURA");
+    expect(missing.issues).toEqual(["Alıcının il ve ilçe bilgisi eksik (cari kartı)."]);
   });
 
   it("eksik vergi bilgisi ve iptal belgede uyarır; e-Arşivde nihai tüketici kabul edilir", () => {

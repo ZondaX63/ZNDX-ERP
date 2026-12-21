@@ -5,7 +5,7 @@ import { amountInWords } from "@/lib/amount-words";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
-import { money } from "@/lib/format";
+import { fullAddress, money } from "@/lib/format";
 import type { ReactNode } from "react";
 
 export type PrintCompany = { name?: string | null; tax_office?: string | null | undefined; tax_number?: string | null | undefined; address?: string | null | undefined; phone?: string | null | undefined; email?: string | null | undefined };
@@ -72,10 +72,10 @@ export function usePrintCompany(): PrintCompany & { invoice_footer?: string | nu
     queryFn: async () => {
       const [c, s] = await Promise.all([
         supabase.from("companies").select("name,tax_number,tax_office").eq("id", companyId as string).maybeSingle(),
-        supabase.from("company_settings").select("address,phone,email,invoice_footer,receipt_footer").eq("company_id", companyId as string).maybeSingle(),
+        supabase.from("company_settings").select("address,city,district,phone,email,invoice_footer,receipt_footer").eq("company_id", companyId as string).maybeSingle(),
       ]);
       if (c.error) throw c.error; if (s.error) throw s.error;
-      return { ...s.data, ...c.data };
+      return { ...s.data, ...c.data, address: fullAddress(s.data?.address, s.data?.district, s.data?.city) };
     },
   });
   return { ...q.data, name: q.data?.name ?? companyName };

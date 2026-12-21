@@ -19,7 +19,7 @@ export type EInvoice = {
 };
 
 type Num = number | string | null;
-type PartyInput = { name?: string | null; tax_number?: string | null; tax_office?: string | null; address?: string | null; phone?: string | null; email?: string | null };
+type PartyInput = { name?: string | null; tax_number?: string | null; tax_office?: string | null; address?: string | null; city?: string | null; district?: string | null; phone?: string | null; email?: string | null };
 export type EInvoiceSource = {
   doc: { id: string; type: string; status: string; doc_number: string; doc_date: string; currency: string; exchange_rate: Num; description: string | null; grand_total: Num };
   items: { product_name_snapshot: string | null; product_sku_snapshot: string | null; product_unit_snapshot: string | null; quantity: Num; unit_price: Num; discount_rate: Num; discount_rate2: Num; discount_rate3: Num; discount_rate4: Num; vat_rate: Num }[];
@@ -30,14 +30,18 @@ export type EInvoiceSource = {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const UNIT_CODES: Record<string, string> = { adet: "C62", ad: "C62", kg: "KGM", gr: "GRM", g: "GRM", lt: "LTR", l: "LTR", m: "MTR", mt: "MTR", metre: "MTR", m2: "MTK", m3: "MTQ", kutu: "BX", paket: "PA", koli: "CT", set: "SET", takım: "SET", çift: "PR", saat: "HUR", gün: "DAY", ton: "TNE" };
 
+const UNIT_NAMES: Record<string, string> = { C62: "Adet", KGM: "kg", GRM: "gr", LTR: "lt", MTR: "m", MTK: "m²", MTQ: "m³", BX: "Kutu", PA: "Paket", CT: "Koli", SET: "Set", PR: "Çift", HUR: "Saat", DAY: "Gün", TNE: "Ton" };
+/** Görsel önizlemede birim kodunun okunur adı. */
+export const unitName = (code: string) => UNIT_NAMES[code] ?? code;
+
 export function unitCode(unit: string | null | undefined) {
   return UNIT_CODES[(unit ?? "").trim().toLocaleLowerCase("tr-TR")] ?? "C62";
 }
 
-/** Serbest metin adresi "… İlçe/İl" ile bitiyorsa ilçe ve ili ayırır. */
+/** Eski kayıtlar için: serbest metin adresi "… İlçe/İl" ile bitiyorsa ilçe ve ili ayırır. */
 export function splitAddress(address: string | null | undefined) {
   const text = (address ?? "").trim();
-  const m = /^(.*?)[\s,]*([^\s,/]+)\s*\/\s*([^\s,/]+)$/s.exec(text);
+  const m = /^(.*?)[\s,]*(\p{L}+)\s*\/\s*(\p{L}+)$/su.exec(text);
   return m ? { street: (m[1] ?? "").trim(), district: m[2] ?? "", city: m[3] ?? "" } : { street: text, district: "", city: "" };
 }
 
@@ -50,7 +54,9 @@ export function gibNumber(docNumber: string, year: string) {
 }
 
 function party(p: PartyInput | null): EInvoiceParty {
-  return { name: (p?.name ?? "").trim(), taxNumber: (p?.tax_number ?? "").replace(/\D/g, ""), taxOffice: (p?.tax_office ?? "").trim(), ...splitAddress(p?.address), phone: (p?.phone ?? "").trim(), email: (p?.email ?? "").trim() };
+  const city = (p?.city ?? "").trim(), district = (p?.district ?? "").trim();
+  const where = city || district ? { street: (p?.address ?? "").trim(), district, city } : splitAddress(p?.address);
+  return { name: (p?.name ?? "").trim(), taxNumber: (p?.tax_number ?? "").replace(/\D/g, ""), taxOffice: (p?.tax_office ?? "").trim(), ...where, phone: (p?.phone ?? "").trim(), email: (p?.email ?? "").trim() };
 }
 
 /** Kayıtlı belgeden e-belge modelini kurar; gönderime engel eksikleri `issues` içinde döndürür. */
@@ -63,7 +69,7 @@ export function buildEInvoice(src: EInvoiceSource, profile: EInvoiceProfile): { 
   const supplier = party(src.company);
   if (![10, 11].includes(supplier.taxNumber.length)) issues.push("Şirket VKN/TCKN bilgisi eksik veya hatalı (Ayarlar).");
   if (!supplier.taxOffice) issues.push("Şirket vergi dairesi eksik (Ayarlar).");
-  if (!supplier.city || !supplier.district) issues.push("Şirket adresi “… İlçe/İl” ile bitmeli (Ayarlar).");
+  if (!supplier.city || !supplier.district) issues.push("Şirketin il ve ilçe bilgisi eksik (Ayarlar).");
 
   const customer = party(src.partner);
   if (profile === "EARSIVFATURA") {
@@ -75,7 +81,7 @@ export function buildEInvoice(src: EInvoiceSource, profile: EInvoiceProfile): { 
     if (!customer.taxOffice) issues.push("Alıcının vergi dairesi eksik (cari kartı).");
   }
   if (profile === "EARSIVFATURA" && ![10, 11].includes(customer.taxNumber.length)) issues.push("Alıcı VKN 10, TCKN 11 haneli olmalı (cari kartı).");
-  if (src.partner && (!customer.city || !customer.district)) issues.push("Alıcı adresi “… İlçe/İl” ile bitmeli (cari kartı).");
+  if (src.partner && (!customer.city || !customer.district)) issues.push("Alıcının il ve ilçe bilgisi eksik (cari kartı).");
 
   const lines = src.items.map((it, i): EInvoiceLine => {
     const quantity = Number(it.quantity), unitPrice = Number(it.unit_price), vatRate = Number(it.vat_rate);

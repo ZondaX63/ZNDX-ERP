@@ -31,6 +31,7 @@ import {
   errMsg,
   money,
   qty,
+  fullAddress,
 } from "@/lib/format";
 import {
   Sheet,
@@ -134,10 +135,10 @@ function Partner360({ partnerId, onNavigate }: { partnerId: string; onNavigate: 
             {p.email}
           </a>
         )}
-        {p.address && (
+        {(p.address || p.city || p.district) && (
           <div className="flex items-start gap-2">
             <MapPin className="mt-0.5 size-4 text-muted-foreground" />
-            {p.address}
+            {fullAddress(p.address, p.district, p.city)}
           </div>
         )}
         {!p.phone && !p.email && !p.address && (

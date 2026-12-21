@@ -237,6 +237,7 @@ export type Database = {
         Row: {
           address: string | null
           balance: number
+          city: string | null
           company_id: string
           created_at: string
           credit_limit: number
@@ -245,6 +246,7 @@ export type Database = {
           discount2: number
           discount3: number
           discount4: number
+          district: string | null
           email: string | null
           id: string
           is_active: boolean
@@ -259,6 +261,7 @@ export type Database = {
         Insert: {
           address?: string | null
           balance?: number
+          city?: string | null
           company_id: string
           created_at?: string
           credit_limit?: number
@@ -267,6 +270,7 @@ export type Database = {
           discount2?: number
           discount3?: number
           discount4?: number
+          district?: string | null
           email?: string | null
           id?: string
           is_active?: boolean
@@ -280,6 +284,7 @@ export type Database = {
         Update: {
           address?: string | null
           balance?: number
+          city?: string | null
           company_id?: string
           created_at?: string
           credit_limit?: number
@@ -288,6 +293,7 @@ export type Database = {
           discount2?: number
           discount3?: number
           discount4?: number
+          district?: string | null
           email?: string | null
           id?: string
           is_active?: boolean
@@ -444,7 +450,9 @@ export type Database = {
       company_settings: {
         Row: {
           address: string
+          city: string
           company_id: string
+          district: string
           document_prefixes: NonNullable<Json>
           email: string
           id: string
@@ -456,7 +464,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string
+          city?: string
           company_id: string
+          district?: string
           document_prefixes?: NonNullable<Json>
           email?: string
           id?: string
@@ -467,7 +477,9 @@ export type Database = {
         }
         Update: {
           address?: string
+          city?: string
           company_id?: string
+          district?: string
           document_prefixes?: NonNullable<Json>
           email?: string
           id?: string

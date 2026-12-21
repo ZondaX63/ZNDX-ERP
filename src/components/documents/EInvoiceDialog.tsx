@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildEInvoice, EINVOICE_PROFILE_LABEL, toUblTr, type EInvoiceProfile, type EInvoiceSource } from "@/lib/einvoice";
 import { money } from "@/lib/format";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EInvoicePreview } from "@/components/documents/EInvoicePreview";
 
 /** Kayıtlı belgeden GİB UBL-TR e-Fatura / e-Arşiv dosyası üretir; gönderim entegratör bağlantısıyla yapılır. */
 export function EInvoiceDialog({ source, onClose }: { source: EInvoiceSource; onClose: () => void }) {
@@ -22,9 +24,9 @@ export function EInvoiceDialog({ source, onClose }: { source: EInvoiceSource; on
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto">
         <DialogHeader><DialogTitle>e-Fatura / e-Arşiv</DialogTitle></DialogHeader>
-        <div className="space-y-3 text-sm">
+        <div className="min-w-0 space-y-3 text-sm">
           <div className="space-y-1">
             <Label>Belge senaryosu</Label>
             <Select value={profile} onValueChange={(v) => setProfile(v as EInvoiceProfile)}>
@@ -47,7 +49,11 @@ export function EInvoiceDialog({ source, onClose }: { source: EInvoiceSource; on
           ) : (
             <div className="flex items-center gap-1.5 rounded-lg border p-3 font-medium"><CheckCircle2 className="h-4 w-4 text-primary" />Belge GİB biçimine uygun hazırlandı.</div>
           )}
-          <pre className="max-h-48 overflow-auto rounded-lg border bg-muted p-2 text-[10px] leading-4">{xml}</pre>
+          <Tabs defaultValue="preview" className="min-w-0">
+            <TabsList><TabsTrigger value="preview">Görsel önizleme</TabsTrigger><TabsTrigger value="xml">XML</TabsTrigger></TabsList>
+            <TabsContent value="preview"><EInvoicePreview invoice={invoice} /></TabsContent>
+            <TabsContent value="xml"><pre className="max-h-96 overflow-auto rounded-lg border bg-muted p-2 text-[10px] leading-4">{xml}</pre></TabsContent>
+          </Tabs>
           <p className="text-xs text-muted-foreground">Dosya mali mühür içermez ve resmî belge yerine geçmez. GİB’e gönderim, entegratör bağlantısı kurulduğunda bu dosya üzerinden yapılır; resmî numara entegratör serisinden atanabilir.</p>
         </div>
         <DialogFooter>

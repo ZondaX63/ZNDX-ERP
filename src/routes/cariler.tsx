@@ -16,6 +16,7 @@ import { useCompanyId } from "@/lib/company";
 import { PARTNER_TYPE_LABEL, errMsg, money } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CitySelect } from "@/components/CitySelect";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -147,6 +148,8 @@ function PartnerDialog({ partner, onClose }: { partner: Partner | null; onClose:
     phone: partner?.phone ?? "",
     email: partner?.email ?? "",
     address: partner?.address ?? "",
+    city: partner?.city ?? "",
+    district: partner?.district ?? "",
     tax_number: partner?.tax_number ?? "",
     tax_office: partner?.tax_office ?? "",
     credit_limit: String(partner?.credit_limit ?? 0),
@@ -166,6 +169,8 @@ function PartnerDialog({ partner, onClose }: { partner: Partner | null; onClose:
       phone: f.phone || null,
       email: f.email || null,
       address: f.address || null,
+      city: f.city || null,
+      district: f.district.trim() || null,
       tax_number: f.tax_number || null,
       tax_office: f.tax_office || null,
       credit_limit: Number(f.credit_limit),
@@ -206,6 +211,8 @@ function PartnerDialog({ partner, onClose }: { partner: Partner | null; onClose:
             <Field label="Vergi no"><Input value={f.tax_number} onChange={set("tax_number")} /></Field>
             <Field label="Vergi dairesi"><Input value={f.tax_office} onChange={set("tax_office")} /></Field>
             <div className="col-span-2"><Field label="Adres"><Input value={f.address} onChange={set("address")} /></Field></div>
+            <Field label="İl"><CitySelect value={f.city} onChange={(v) => setF({ ...f, city: v })} /></Field>
+            <Field label="İlçe"><Input value={f.district} onChange={set("district")} /></Field>
             <Field label="Kredi limiti (TL)"><Input type="number" min="0" step="0.01" value={f.credit_limit} onChange={set("credit_limit")} /></Field>
           </div>
           <div>

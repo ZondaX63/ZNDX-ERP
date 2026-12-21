@@ -107,3 +107,8 @@ export function dateInputToIso(day: string) {
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   return day === local ? now.toISOString() : new Date(`${day}T12:00:00`).toISOString();
 }
+
+/** Adres satırı + "İlçe / İl" (kart ve çıktılarda tek biçim). */
+export function fullAddress(address?: string | null, district?: string | null, city?: string | null) {
+  return [(address ?? "").trim(), [district, city].map((v) => (v ?? "").trim()).filter(Boolean).join(" / ")].filter(Boolean).join(", ");
+}

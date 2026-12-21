@@ -54,7 +54,7 @@ def main():
     modules = ["counts", "multi_warehouse", "labels", "purchase_suggestions", "pos", "documents", "returns", "partners", "cash_bank", "payments", "instruments", "vade_tracking", "reports", "staff", "salaries", "self_service"]
     registrations = call("/rest/v1/pre_registrations?operation_key=eq." + operation, admin=True)
     if not registrations:
-        call("/rest/v1/rpc/pre_registration_submit", {"_payload": {"contact_name": "Pilot Yetkilisi", "email": email, "phone": "Demo", "company_name": PILOT_NAME, "tax_number": "0000000000", "tax_office": "Demo Vergi Dairesi", "city": "İstanbul", "district": "Demo", "address": "Hayali adres", "interested_apps": apps, "note": PILOT_MARKER}, "_operation_key": operation, "_request_hash": "authorized-pilot-setup:" + actor}, admin=True)
+        call("/rest/v1/rpc/pre_registration_submit", {"_payload": {"contact_name": "Pilot Yetkilisi", "email": email, "phone": "Demo", "company_name": PILOT_NAME, "tax_number": "0000000000", "tax_office": "Demo Vergi Dairesi", "city": "İstanbul", "district": "Kadıköy", "address": "Hayali adres", "interested_apps": apps, "note": PILOT_MARKER}, "_operation_key": operation, "_request_hash": "authorized-pilot-setup:" + actor}, admin=True)
         registrations = call("/rest/v1/pre_registrations?operation_key=eq." + operation, admin=True)
     if len(registrations) != 1 or registrations[0]["company_name"] != PILOT_NAME:
         raise RuntimeError("E-posta başka başvuruda kullanılıyor; ayrı pilot e-posta seçin")

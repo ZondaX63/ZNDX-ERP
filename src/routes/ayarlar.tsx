@@ -14,6 +14,7 @@ import { financeHead } from "@/lib/finance";
 import { dateTime, errMsg } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CitySelect } from "@/components/CitySelect";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -217,6 +218,8 @@ function SettingsForm({
     tax_number: company.tax_number ?? "",
     tax_office: company.tax_office ?? "",
     address: settings?.address ?? "",
+    city: settings?.city ?? "",
+    district: settings?.district ?? "",
     phone: settings?.phone ?? "",
     email: settings?.email ?? "",
     invoice_footer: settings?.invoice_footer ?? "",
@@ -249,6 +252,7 @@ function SettingsForm({
           ["tax_number", "Vergi no"],
           ["tax_office", "Vergi dairesi"],
           ["address", "Adres"],
+          ["district", "İlçe"],
           ["phone", "Telefon"],
           ["email", "E-posta"],
         ] as const).map(([k, label]) => (
@@ -262,6 +266,10 @@ function SettingsForm({
             />
           </div>
         ))}
+        <div className="space-y-2">
+          <Label>İl</Label>
+          <CitySelect value={f.city} onChange={(v) => setF({ ...f, city: v })} />
+        </div>
       </div>
       <Label>Fatura alt notu</Label>
       <Textarea value={f.invoice_footer} onChange={(e) => setF({ ...f, invoice_footer: e.target.value })} />

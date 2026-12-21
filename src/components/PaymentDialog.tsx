@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useFinanceData } from "@/lib/finance";
-import { errMsg, money, newOperationKey } from "@/lib/format";
+import { errMsg, fullAddress, money, newOperationKey } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,9 +27,9 @@ export function PaymentDialog({ documentId, remaining, inflow, onClose }: { docu
       const { error } = await supabase.rpc("document_pay", { _document_id: documentId, _account_id: account, _amount: Number(amount), _operation_key: key, _description: description });
       if (error) throw error;
       await qc.invalidateQueries(); toast.success(inflow ? "Tahsilat kaydedildi" : "Ödeme kaydedildi");
-      const { data: doc } = await supabase.from("documents").select("doc_number, business_partners(name, tax_number, tax_office, address)").eq("id", documentId).maybeSingle();
+      const { data: doc } = await supabase.from("documents").select("doc_number, business_partners(name, tax_number, tax_office, address, city, district)").eq("id", documentId).maybeSingle();
       const bp = doc?.business_partners;
-      setReceipt({ amount: Number(amount), account: data.data?.accounts.find((a) => a.id === account)?.name ?? "", doc: doc?.doc_number ?? "", partner: bp?.name ?? "-", partnerLines: [bp?.address ?? null, bp && (bp.tax_office || bp.tax_number) ? `VD: ${bp.tax_office || "-"} · VKN/TCKN: ${bp.tax_number || "-"}` : null] });
+      setReceipt({ amount: Number(amount), account: data.data?.accounts.find((a) => a.id === account)?.name ?? "", doc: doc?.doc_number ?? "", partner: bp?.name ?? "-", partnerLines: [fullAddress(bp?.address, bp?.district, bp?.city) || null, bp && (bp.tax_office || bp.tax_number) ? `VD: ${bp.tax_office || "-"} · VKN/TCKN: ${bp.tax_number || "-"}` : null] });
     } catch (error) { toast.error(errMsg(error)); } finally { setBusy(false); }
   }
   if (receipt) return <PrintModal title={inflow ? "Tahsilat makbuzu" : "Tediye makbuzu"} printLabel="Makbuzu yazdır" onClose={onClose}>

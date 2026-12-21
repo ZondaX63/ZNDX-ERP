@@ -48,3 +48,5 @@
 - E-posta gönderim isteği kabul edildi; gelen kutusuna teslimat ve Docker sunucusunda çalıştırma bu ortamdan doğrulanmadı.
 - [x] e-Fatura / e-Arşiv: belgeden GİB UBL-TR dosyası ve eksik kontrolü (src/lib/einvoice.ts)
 - [ ] e-Belge gönderimi: entegratör seçilince sürücü, durum takibi ve kontör; iade faturası ve KDV istisna kodları
+- [x] Cari ve şirket kartında ayrı İl / İlçe alanları; e-belge bu alanları kullanır
+- [x] Gönderim öncesi görsel e-Fatura / e-Arşiv önizlemesi

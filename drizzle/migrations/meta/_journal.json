@@ -316,6 +316,13 @@
       "when": 1796817146294,
       "tag": "0044_system_backups_and_lock_export",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797896547886,
+      "tag": "0045_partner_city_district",
+      "breakpoints": true
     }
   ]
 }

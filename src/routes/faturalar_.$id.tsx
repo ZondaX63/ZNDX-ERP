@@ -13,7 +13,7 @@ import { ReturnDialog } from "@/components/documents/ReturnDialog";
 import { EInvoiceDialog } from "@/components/documents/EInvoiceDialog";
 import { EINVOICE_DOC_TYPES } from "@/lib/einvoice";
 import { useCompany } from "@/lib/company";
-import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, dateTime, errMsg, money, qty, newOperationKey } from "@/lib/format";
+import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, dateTime, errMsg, fullAddress, money, qty, newOperationKey } from "@/lib/format";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +81,7 @@ function DocDetail() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("documents")
-        .select("*, business_partners(name, tax_number, tax_office, address, phone), document_items(*), companies(name, tax_number, tax_office)")
+        .select("*, business_partners(name, tax_number, tax_office, address, city, district, phone, email), document_items(*), companies(name, tax_number, tax_office)")
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
@@ -112,6 +112,7 @@ function DocDetail() {
   if (!d) return <p className="text-muted-foreground">Belge bulunamadı.</p>;
   const p = d.business_partners;
   const c = d.companies;
+  const companyAddress = fullAddress(settings.data?.address, settings.data?.district, settings.data?.city);
   const vatRows = vatBreakdown(d.document_items.map((it) => ({ quantity: Number(it.quantity), unit_price: Number(it.unit_price), discount_rate: Number(it.discount_rate), discount_rate2: Number(it.discount_rate2), discount_rate3: Number(it.discount_rate3), discount_rate4: Number(it.discount_rate4), vat_rate: Number(it.vat_rate) })));
   const fx = d.currency !== "TRY" && Number(d.exchange_rate) > 0 ? Number(d.exchange_rate) : 0;
   const canCancel = d.status !== "cancelled" && Number(d.paid_amount) === 0 && (role === "owner" || role === "admin");
@@ -142,7 +143,7 @@ function DocDetail() {
         );
       })()}
       {returnOpen && <ReturnDialog doc={d} onClose={() => setReturnOpen(false)} />}
-      {einvOpen && <EInvoiceDialog source={{ doc: d, items: d.document_items, company: { name: c?.name ?? companyName, tax_number: c?.tax_number ?? null, tax_office: c?.tax_office ?? null, address: settings.data?.address ?? null, phone: settings.data?.phone ?? null, email: settings.data?.email ?? null }, partner: p }} onClose={() => setEinvOpen(false)} />}
+      {einvOpen && <EInvoiceDialog source={{ doc: d, items: d.document_items, company: { name: c?.name ?? companyName, tax_number: c?.tax_number ?? null, tax_office: c?.tax_office ?? null, address: settings.data?.address ?? null, city: settings.data?.city ?? null, district: settings.data?.district ?? null, phone: settings.data?.phone ?? null, email: settings.data?.email ?? null }, partner: p }} onClose={() => setEinvOpen(false)} />}
       {d.source_document_id && <p className="text-sm print:hidden">Kaynak belge: <Link to="/faturalar/$id" params={{ id: d.source_document_id }} className="underline">orijinal belgeyi aç</Link></p>}
       {payOpen && <PaymentDialog documentId={d.id} remaining={Number(d.grand_total) - Number(d.paid_amount)} inflow={["sale_invoice", "purchase_return", "pos_sale"].includes(d.type)} onClose={() => setPayOpen(false)} />}
       {canCancel && (
@@ -151,7 +152,7 @@ function DocDetail() {
         </div>
       )}
       {d.type === "pos_sale" && <div className="thermal-receipt hidden">
-        <div className="text-center"><div className="font-semibold">{c?.name ?? companyName}</div><div>{settings.data?.address}</div><div>{settings.data?.phone}</div>{c?.tax_number && <div>VKN {c.tax_number}</div>}</div>
+        <div className="text-center"><div className="font-semibold">{c?.name ?? companyName}</div><div>{companyAddress}</div><div>{settings.data?.phone}</div>{c?.tax_number && <div>VKN {c.tax_number}</div>}</div>
         <div className="my-1 border-t border-dashed" /><div className="flex justify-between"><span>{d.doc_number}</span><span>{dateTime(d.doc_date)}</span></div><div className="my-1 border-t border-dashed" />
         {d.document_items.map((it) => <div key={it.id}><div>{it.product_name_snapshot}</div><div className="flex justify-between"><span>{qty(it.quantity)} x {money(it.unit_price, d.currency)}</span><span>{money(it.total, d.currency)}</span></div></div>)}
         <div className="my-1 border-t border-dashed" /><div className="flex justify-between"><span>KDV</span><span>{money(d.vat_total, d.currency)}</span></div><div className="flex justify-between text-sm font-semibold"><span>TOPLAM</span><span>{money(d.grand_total, d.currency)}</span></div>
@@ -159,8 +160,8 @@ function DocDetail() {
       </div>}
       <div className="document-print print-doc relative overflow-hidden print:overflow-visible rounded-lg border bg-card p-5 shadow-sm md:p-10">
         {d.status === "cancelled" && <div className="print-cancel pointer-events-none absolute inset-0 grid place-items-center"><span className="-rotate-12 rounded border-4 border-destructive px-6 py-2 text-5xl font-bold tracking-widest text-destructive opacity-25">İPTAL</span></div>}
-        <PrintHeader company={{ ...printCo, ...c, name: c?.name ?? companyName, address: settings.data?.address, phone: settings.data?.phone, email: settings.data?.email }} title={DOC_TYPE_LABEL[d.type] ?? d.type} number={d.doc_number}
-          party={<PrintParty label={["purchase_invoice", "purchase_order", "sales_return"].includes(d.type) ? "Satıcı / Gönderen" : "Sayın"} name={p?.name} lines={[p?.address, p?.phone && `Tel: ${p.phone}`, p?.tax_office && `Vergi Dairesi: ${p.tax_office}`, p?.tax_number && `VKN/TCKN: ${p.tax_number}`]} />}
+        <PrintHeader company={{ ...printCo, ...c, name: c?.name ?? companyName, address: companyAddress, phone: settings.data?.phone, email: settings.data?.email }} title={DOC_TYPE_LABEL[d.type] ?? d.type} number={d.doc_number}
+          party={<PrintParty label={["purchase_invoice", "purchase_order", "sales_return"].includes(d.type) ? "Satıcı / Gönderen" : "Sayın"} name={p?.name} lines={[fullAddress(p?.address, p?.district, p?.city), p?.phone && `Tel: ${p.phone}`, p?.tax_office && `Vergi Dairesi: ${p.tax_office}`, p?.tax_number && `VKN/TCKN: ${p.tax_number}`]} />}
           meta={[["Belge Tipi", DOC_TYPE_LABEL[d.type] ?? d.type], ["Düzenleme Tarihi", new Date(d.doc_date).toLocaleDateString("tr-TR")], ["Düzenleme Saati", new Date(d.doc_date).toLocaleTimeString("tr-TR")], ...(d.due_date ? [["Vade Tarihi", new Date(d.due_date).toLocaleDateString("tr-TR")] as [string, string]] : []), ...(d.currency !== "TRY" ? [["Para Birimi", d.currency] as [string, string]] : [])]} />
         <table className="print-table mt-3 w-full text-xs">
           <thead><tr className="border-y"><th className="w-10 p-2 text-left">Sıra No</th><th className="p-2 text-left">Mal Hizmet</th><th className="p-2 text-right">Miktar</th><th className="p-2 text-right">Birim Fiyat</th><th className="p-2 text-right">İskonto Oranı</th><th className="p-2 text-right">KDV Oranı</th><th className="p-2 text-right">KDV Tutarı</th><th className="p-2 text-right">Mal Hizmet Tutarı</th></tr></thead>

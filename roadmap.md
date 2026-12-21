@@ -46,3 +46,5 @@
 - [x] Pilot hesabını verilen e-posta ile onaylayıp örnek verileri yükleme ve giriş ekranlarında doğrulama
 - [x] Sunucuda isteğe bağlı Docker pilot veri kurulumu (gerçek verileri değiştirmeden)
 - E-posta gönderim isteği kabul edildi; gelen kutusuna teslimat ve Docker sunucusunda çalıştırma bu ortamdan doğrulanmadı.
+- [x] e-Fatura / e-Arşiv: belgeden GİB UBL-TR dosyası ve eksik kontrolü (src/lib/einvoice.ts)
+- [ ] e-Belge gönderimi: entegratör seçilince sürücü, durum takibi ve kontör; iade faturası ve KDV istisna kodları

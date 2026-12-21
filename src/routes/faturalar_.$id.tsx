@@ -10,6 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { ReturnDialog } from "@/components/documents/ReturnDialog";
+import { EInvoiceDialog } from "@/components/documents/EInvoiceDialog";
+import { EINVOICE_DOC_TYPES } from "@/lib/einvoice";
 import { useCompany } from "@/lib/company";
 import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, dateTime, errMsg, money, qty, newOperationKey } from "@/lib/format";
 import { Label } from "@/components/ui/label";
@@ -61,6 +63,7 @@ function DocDetail() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
+  const [einvOpen, setEinvOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [deliveryOpen,setDeliveryOpen]=useState(false);
@@ -115,7 +118,7 @@ function DocDetail() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Can perm="documents.create"><Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button></Can>)}{["sale_invoice","purchase_invoice","pos_sale"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&d.business_partner_id&&hasModule("returns")&&<Can perm="documents.create"><Button variant="outline" onClick={()=>setReturnOpen(true)}>İade oluştur</Button></Can>}{d.type==="pos_sale"&&<Button variant="outline" onClick={printThermal}>Termal fiş yazdır</Button>}</div>
+      <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Can perm="documents.create"><Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button></Can>)}{["sale_invoice","purchase_invoice","pos_sale"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&d.business_partner_id&&hasModule("returns")&&<Can perm="documents.create"><Button variant="outline" onClick={()=>setReturnOpen(true)}>İade oluştur</Button></Can>}{d.type==="pos_sale"&&<Button variant="outline" onClick={printThermal}>Termal fiş yazdır</Button>}{EINVOICE_DOC_TYPES.includes(d.type)&&!["draft","cancelled"].includes(d.status)&&<Button variant="outline" onClick={()=>setEinvOpen(true)}>e-Fatura / e-Arşiv</Button>}</div>
       {(["sale_invoice", "purchase_invoice", "sales_return", "purchase_return", "pos_sale"].includes(d.type)) && (() => {
         const remaining = Number(d.grand_total) - Number(d.paid_amount);
         const late = overdueDays(d.due_date, remaining, d.status);
@@ -139,6 +142,7 @@ function DocDetail() {
         );
       })()}
       {returnOpen && <ReturnDialog doc={d} onClose={() => setReturnOpen(false)} />}
+      {einvOpen && <EInvoiceDialog source={{ doc: d, items: d.document_items, company: { name: c?.name ?? companyName, tax_number: c?.tax_number ?? null, tax_office: c?.tax_office ?? null, address: settings.data?.address ?? null, phone: settings.data?.phone ?? null, email: settings.data?.email ?? null }, partner: p }} onClose={() => setEinvOpen(false)} />}
       {d.source_document_id && <p className="text-sm print:hidden">Kaynak belge: <Link to="/faturalar/$id" params={{ id: d.source_document_id }} className="underline">orijinal belgeyi aç</Link></p>}
       {payOpen && <PaymentDialog documentId={d.id} remaining={Number(d.grand_total) - Number(d.paid_amount)} inflow={["sale_invoice", "purchase_return", "pos_sale"].includes(d.type)} onClose={() => setPayOpen(false)} />}
       {canCancel && (

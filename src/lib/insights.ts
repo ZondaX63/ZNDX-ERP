@@ -38,23 +38,58 @@ export function agingReport(docs: AgingDoc[], today = new Date()): AgingRow[] {
 /** Bu değerin üstündeki kritik seviye, eski aktarımdan kalan hatalı veri sayılır (ör. barkod girilmiş). */
 export const MAX_SANE_CRITICAL = 10000;
 
-export type SuggestProduct = { id: string; quantity: number | string; critical_stock_level: number | string; is_active: boolean };
-export type Suggestion = { productId: string; stock: number; critical: number; sold: number; dailyRate: number; suggested: number };
+export type SuggestProduct = {
+  id: string;
+  quantity: number | string;
+  critical_stock_level: number | string;
+  is_active: boolean;
+};
+export type Suggestion = {
+  productId: string;
+  stock: number;
+  critical: number;
+  sold: number;
+  dailyRate: number;
+  incoming: number;
+  suggested: number;
+};
 
-/** Kritik seviyenin altındaki/eşitindeki ürünler için: hedef = max(kritik×2, günlük satış × kapsama günü). */
-export function purchaseSuggestions(products: SuggestProduct[], soldByProduct: Map<string, number>, periodDays = 90, coverDays = 30): Suggestion[] {
+/** Kritik seviyedeki veya kapsama süresi yetersiz ürünler için hedef stok. */
+export function purchaseSuggestions(
+  products: SuggestProduct[],
+  soldByProduct: Map<string, number>,
+  periodDays = 90,
+  coverDays = 30,
+  incomingByProduct = new Map<string, number>(),
+): Suggestion[] {
   const out: Suggestion[] = [];
   for (const p of products) {
     if (!p.is_active) continue;
-    const stock = Number(p.quantity), critical = Number(p.critical_stock_level);
+    const stock = Number(p.quantity),
+      critical = Number(p.critical_stock_level);
     if (critical > MAX_SANE_CRITICAL) continue;
-    const sold = soldByProduct.get(p.id) ?? 0;
+    const sold = Math.max(0, soldByProduct.get(p.id) ?? 0);
     const dailyRate = sold / periodDays;
-    if (stock > critical && !(dailyRate > 0 && stock < dailyRate * 7)) continue;
+    const incoming = incomingByProduct.get(p.id) ?? 0;
+    if (stock > critical && !(dailyRate > 0 && stock < dailyRate * coverDays)) continue;
     if (critical <= 0 && sold <= 0) continue;
     const target = Math.max(critical * 2, Math.ceil(dailyRate * coverDays));
-    const suggested = Math.max(0, Math.ceil(target - stock));
-    if (suggested > 0) out.push({ productId: p.id, stock, critical, sold, dailyRate, suggested });
+    const suggested = Math.max(0, Math.ceil(target - stock - incoming));
+    if (suggested > 0)
+      out.push({ productId: p.id, stock, critical, sold, dailyRate, incoming, suggested });
   }
   return out.sort((a, b) => a.stock - a.critical - (b.stock - b.critical));
+}
+
+/** Net satış miktarına göre sıralama, satın alma gerekmeyen ürünleri de kapsar. */
+export function bestSellingProducts<T extends SuggestProduct>(
+  products: T[],
+  soldByProduct: Map<string, number>,
+  limit = 5,
+) {
+  return products
+    .map((product) => ({ product, sold: soldByProduct.get(product.id) ?? 0 }))
+    .filter(({ sold }) => sold > 0)
+    .sort((a, b) => b.sold - a.sold || a.product.id.localeCompare(b.product.id))
+    .slice(0, limit);
 }

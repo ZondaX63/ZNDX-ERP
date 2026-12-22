@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agingReport, bucketIndex, purchaseSuggestions } from "@/lib/insights";
+import { agingReport, bestSellingProducts, bucketIndex, purchaseSuggestions } from "@/lib/insights";
 
 const today = new Date("2026-10-23T12:00:00Z");
 describe("vade yaşlandırma", () => {
@@ -34,5 +34,15 @@ describe("satın alma önerisi", () => {
   });
   it("yeterli stoklu ürünü önermez", () => {
     expect(purchaseSuggestions([{ id: "a", quantity: 50, critical_stock_level: 5, is_active: true }], new Map())).toEqual([]);
+  });
+  it("kapsama süresi yetersizse bekleyen siparişleri öneriden düşer", () => {
+    const products = [{ id: "a", quantity: 20, critical_stock_level: 5, is_active: true }];
+    expect(purchaseSuggestions(products, new Map([["a", 90]]), 90, 30, new Map([["a", 4]]))[0]?.suggested).toBe(6);
+    expect(purchaseSuggestions(products, new Map([["a", 90]]), 90, 30, new Map([["a", 10]]))).toEqual([]);
+  });
+  it("çok satanlar yeterli stoğu olan ürünleri de içerir, sıfır ve negatif net satışı içermez", () => {
+    const products = ["a", "b", "c", "d"].map((id) => ({ id, quantity: 100, critical_stock_level: 5, is_active: true }));
+    const sold = new Map([["a", 12], ["b", 40], ["c", 0], ["d", -1]]);
+    expect(bestSellingProducts(products, sold).map(({ product, sold }) => [product.id, sold])).toEqual([["b", 40], ["a", 12]]);
   });
 });

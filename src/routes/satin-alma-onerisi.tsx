@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState } from "@/components/PageHeader";
+import { BackorderList } from "@/components/documents/BackorderList";
 import { ListPagination, usePagination } from "@/components/ListPagination";
 import { useCompanyId } from "@/lib/company";
 import { errMsg, money, newOperationKey, qty, calcTotals } from "@/lib/format";
@@ -163,6 +164,7 @@ function Page() {
   });
   return (
     <div className="space-y-4">
+      <BackorderList initiallyOpen />
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <h2 className="text-lg font-semibold">Satın alma planı</h2>
@@ -637,7 +639,7 @@ function PlanningContent({ data, period }: { data: PlanningData; period: number 
                 .slice(0, 3)
                 .map((p) => p.sku)
                 .join(", ")}
-              ); bu ürünler öneriye katılmadı.
+              ); hatalı kritik seviyeler hesaplamaya katılmadı. Eksi stok ihtiyacı gösterilmeye devam eder.
             </p>
           )}
           {visible.length === 0 ? (
@@ -745,6 +747,7 @@ function PlanningContent({ data, period }: { data: PlanningData; period: number 
                         >
                           {qty(row.stock)}{" "}
                           <span className="text-muted-foreground">/ {qty(row.critical)}</span>
+                          {row.stock < 0 && <div className="text-xs font-medium text-warning">Sipariş verilecek</div>}
                         </TableCell>
                         <TableCell className="num text-right">{qty(row.sold)}</TableCell>
                         <TableCell className="num text-right">

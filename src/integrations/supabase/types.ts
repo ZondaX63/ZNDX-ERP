@@ -571,6 +571,9 @@ export type Database = {
       }
       document_items: {
         Row: {
+          backorder_quantity: number | null
+          backorder_delivered_quantity: number | null
+          backorder_cancelled_quantity: number | null
           company_id: string
           cost_unit_try: number | null
           created_at: string
@@ -594,6 +597,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          backorder_quantity?: number | null
+          backorder_delivered_quantity?: number | null
+          backorder_cancelled_quantity?: number | null
           company_id: string
           cost_unit_try?: number | null
           created_at?: string
@@ -616,6 +622,9 @@ export type Database = {
           vat_rate?: number
         }
         Update: {
+          backorder_quantity?: number | null
+          backorder_delivered_quantity?: number | null
+          backorder_cancelled_quantity?: number | null
           company_id?: string
           cost_unit_try?: number | null
           created_at?: string
@@ -2134,6 +2143,32 @@ export type Database = {
       }
     }
     Views: {
+      sale_backorders: {
+        Row: {
+          company_id: string
+          document_id: string
+          product_id: string
+          document_type: Database["public"]["Enums"]["document_type"]
+          doc_number: string
+          doc_date: string
+          created_at: string
+          partner_id: string | null
+          partner_name: string | null
+          partner_phone: string | null
+          product_name: string
+          sku: string
+          unit: string
+          stock_quantity: number
+          backorder_quantity: number
+          delivered_quantity: number
+          returned_quantity: number
+          remaining_quantity: number
+          ready_quantity: number
+          ordered_quantity: number
+          purchase_needed: number
+        }
+        Relationships: []
+      }
       account_running_balances: {
         Row: {
           account_id: string | null
@@ -2161,6 +2196,10 @@ export type Database = {
       }
     }
     Functions: {
+      backorder_deliver: {
+        Args: { _document_id: string; _product_id: string; _quantity: number; _operation_key: string }
+        Returns: string
+      }
       account_cancel_transaction: {
         Args: { _reason: string; _transaction_id: string }
         Returns: undefined
@@ -2264,6 +2303,7 @@ export type Database = {
       }
       document_convert: {
         Args: {
+          _backorder_approvals?: Json
           _operation_key: string
           _source_id: string
           _target_type: Database["public"]["Enums"]["document_type"]

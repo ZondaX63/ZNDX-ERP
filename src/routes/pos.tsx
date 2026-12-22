@@ -25,6 +25,12 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { BackorderApprovalDialog } from "@/components/documents/BackorderApprovalDialog";
+import { prepareBackorderSale, type Shortage } from "@/lib/backorders";
+import { BackorderList } from "@/components/documents/BackorderList";
+import type { Database } from "@/integrations/supabase/types";
+
+type PosArgs = Database["public"]["Functions"]["pos_sale_post"]["Args"];
 
 export const Route = createFileRoute("/pos")({
   head: () => financeHead("POS Satış", "Hızlı perakende satış, stok düşümü ve anında tahsilat."),
@@ -46,6 +52,10 @@ function Page() {
   const [account, setAccount] = useState("");
   const [key, setKey] = useState(newOperationKey);
   const [busy, setBusy] = useState(false);
+  const [approval, setApproval] = useState<{ args: PosArgs; shortages: Shortage[]; fingerprint: string } | null>(null);
+  const attempt = useRef<{ args: PosArgs; fingerprint: string } | null>(null);
+  const checking = useRef(false);
+  const posting = useRef(false);
   const [mode, setMode] = useState("cash");
   const [discount, setDiscount] = useState("0");
   const [note, setNote] = useState("");
@@ -62,7 +72,7 @@ function Page() {
   function saveHeld(h: typeof held) { setHeld(h); localStorage.setItem(holdKey, JSON.stringify(h)); }
   const defaultPartner = f.data?.partners.find((p: any) => /perakende/i.test(p.name))?.id ?? "";
   useEffect(() => { if (!partner && defaultPartner) setPartner(defaultPartner); }, [defaultPartner, partner]);
-  function resetSale() { setCart([]); setDiscount("0"); setNote(""); setPartner(defaultPartner); setKey(newOperationKey()); }
+  function resetSale() { setCart([]); setDiscount("0"); setNote(""); setPartner(defaultPartner); setKey(newOperationKey()); attempt.current = null; }
   function holdCart() {
     if (!cart.length) return;
     saveHeld([{ id: crypto.randomUUID(), at: new Date().toISOString(), partner, cart, discount, note }, ...held]);
@@ -140,19 +150,19 @@ function Page() {
     );
     setKey(newOperationKey());
   }
-  async function checkout() {
+  async function postCheckout(args: PosArgs, fingerprint: string) {
+    if (posting.current) return;
+    posting.current = true;
     setBusy(true);
+    attempt.current = { args, fingerprint };
     try {
-      const { data, error } = await supabase.rpc("pos_sale_post", {
-        _company_id: cid,
-        _partner_id: partner,
-        _account_id: (mode === "credit" ? null : account) as unknown as string,
-        _description: note,
-        _items: cart.map(({ name, sku, list_price, cost, ...x }) => ({ ...x, unit_price: Math.round(Number(x.unit_price) * 100) / 100, discount_rate: Number(discount) })),
-        _operation_key: key,
-      });
-      if (error) throw error;
+      const { data, error, status } = await supabase.rpc("pos_sale_post", args);
+      if (error) {
+        if (status >= 400 && status < 500) { attempt.current = null; setApproval(null); }
+        throw error;
+      }
       toast.success("Satış tamamlandı");
+      setApproval(null);
       resetSale();
       await qc.invalidateQueries();
       if (autoReceipt) { try { sessionStorage.setItem(PENDING_RECEIPT_KEY, data); } catch { /* özel mod */ } }
@@ -160,13 +170,31 @@ function Page() {
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
+      posting.current = false;
       setBusy(false);
     }
+  }
+  async function checkout() {
+    if (!canCheckout || approval || checking.current || posting.current) return;
+    const items = cart.map((x) => ({ product_id: String(x.product_id), quantity: Number(x.quantity), unit_price: Math.round(Number(x.unit_price) * 100) / 100, discount_rate: Number(discount), vat_rate: Number(x.vat_rate) }));
+    const args: PosArgs = { _company_id: cid, _partner_id: partner, _account_id: (mode === "credit" ? null : account) as unknown as string, _description: note, _items: items, _operation_key: key };
+    const fingerprint = JSON.stringify(args);
+    if (attempt.current?.fingerprint === fingerprint) { await postCheckout(attempt.current.args, fingerprint); return; }
+    checking.current = true;
+    setBusy(true);
+    try {
+      const plan = await prepareBackorderSale(cid, items);
+      if (plan.shortages.length) {
+        setApproval({ args: { ...args, _items: plan.items }, shortages: plan.shortages, fingerprint });
+      } else await postCheckout(args, fingerprint);
+    } catch (e) { toast.error(errMsg(e)); }
+    finally { checking.current = false; setBusy(false); }
   }
   const walkIn = !!partner && partner === defaultPartner;
   const canCheckout = !(busy || !cart.length || !partner || (mode === "credit" && walkIn) || (mode !== "credit" && !account) || !(Number(discount) >= 0 && Number(discount) <= 100) || cart.some((x) => !(x.quantity > 0) || x.unit_price === "" || !(Number(x.unit_price) >= 0)));
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
+    if (approval || busy) return;
     const k = e.key;
     if (k === "F1") { e.preventDefault(); setHelp(true); }
     else if (k === "F2") { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
@@ -180,7 +208,9 @@ function Page() {
   useEffect(() => { const h = (e: KeyboardEvent) => keyRef.current(e); window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
   useEffect(() => { searchRef.current?.focus(); }, []);
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="space-y-4">
+      <BackorderList />
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="space-y-3">
         <div className="flex items-center gap-2"><ScanBarcode className="size-5 shrink-0 text-muted-foreground" /><Input
           ref={searchRef}
@@ -383,8 +413,8 @@ function Page() {
           </SelectContent>
         </Select>
         </>}
-        <Label>İskonto (%)</Label><Input aria-label="Sepet iskontosu" type="number" min="0" max="100" step="0.01" value={discount} onChange={e => setDiscount(e.target.value)} />
-        <Textarea aria-label="Satış notu" placeholder="Satış notu" value={note} onChange={e => setNote(e.target.value)} />
+        <Label>İskonto (%)</Label><Input aria-label="Sepet iskontosu" type="number" min="0" max="100" step="0.01" value={discount} onChange={e => { setDiscount(e.target.value); setKey(newOperationKey()); }} />
+        <Textarea aria-label="Satış notu" placeholder="Satış notu" value={note} onChange={e => { setNote(e.target.value); setKey(newOperationKey()); }} />
         <div className="flex justify-between text-lg font-semibold">
           <span>Toplam</span>
           <span className="num">{money(totals.grand)}</span>
@@ -401,6 +431,8 @@ function Page() {
           Satışı tamamla
         </Button>
       </aside>
+      </div>
+      {approval && <BackorderApprovalDialog shortages={approval.shortages} customer={partnerName(approval.args._partner_id)} customerRequired={walkIn} busy={busy} onCancel={() => setApproval(null)} onConfirm={() => postCheckout(approval.args, approval.fingerprint)} />}
       <Dialog open={quick} onOpenChange={setQuick}><DialogContent><DialogHeader><DialogTitle>Hızlı müşteri</DialogTitle></DialogHeader><form onSubmit={quickCustomer} className="space-y-3"><Label>Ünvan</Label><Input aria-label="Müşteri ünvanı" required value={customerName} onChange={e => setCustomerName(e.target.value)}/><Label>Telefon</Label><Input value={phone} onChange={e => setPhone(e.target.value)}/><Button disabled={busy || !customerName.trim()}>Müşteriyi kaydet</Button></form></DialogContent></Dialog>
     </div>
   );

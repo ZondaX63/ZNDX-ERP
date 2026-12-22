@@ -1,7 +1,7 @@
 import { useLicenseModules } from "@/lib/license";
 import { Can } from "@/lib/permissions";
 import { overdueDays } from "@/lib/due";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Printer, XCircle } from "lucide-react";
@@ -10,6 +10,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { ReturnDialog } from "@/components/documents/ReturnDialog";
+import { BackorderList } from "@/components/documents/BackorderList";
+import { BackorderApprovalDialog } from "@/components/documents/BackorderApprovalDialog";
+import { prepareBackorderSale, type Shortage } from "@/lib/backorders";
 import { EInvoiceDialog } from "@/components/documents/EInvoiceDialog";
 import { EINVOICE_DOC_TYPES } from "@/lib/einvoice";
 import { useCompany } from "@/lib/company";
@@ -71,9 +74,31 @@ function DocDetail() {
   const [address,setAddress]=useState("");
   const [deliveryDate,setDeliveryDate]=useState(new Date().toISOString().slice(0,10));
   const [operationKey,setOperationKey]=useState(newOperationKey);
+  const [convertApproval,setConvertApproval] = useState<{ shortages: Shortage[]; approvals: Record<string, number>; key: string } | null>(null);
+  const converting = useRef(false);
   const settings=useQuery({queryKey:["print-settings",companyId],enabled:!!companyId,queryFn:async()=>{if(!companyId)return null;const {data,error}=await supabase.from("company_settings").select("*").eq("company_id",companyId).maybeSingle();if(error)throw error;return data;}});
   const delivery=useQuery({queryKey:["document-delivery",id],queryFn:async()=>{const {data,error}=await supabase.from("delivery_notes").select("id,number").eq("document_id",id).maybeSingle();if(error)throw error;return data;}});
-  async function convert(target:"sale_order"|"sale_invoice"|"purchase_invoice"){setBusy(true);const {data,error}=await supabase.rpc("document_convert",{_source_id:id,_target_type:target,_operation_key:operationKey});setBusy(false);if(error){toast.error(errMsg(error));return;}qc.invalidateQueries();setOperationKey(newOperationKey());navigate({to:"/faturalar/$id",params:{id:data}});}
+  async function postConvert(target:"sale_order"|"sale_invoice"|"purchase_invoice", key: string = operationKey, approvals?: Record<string,number>) {
+    if (converting.current) return;
+    converting.current = true; setBusy(true);
+    try {
+      const {data,error,status}=await supabase.rpc("document_convert",{_source_id:id,_target_type:target,_operation_key:key,...(approvals ? {_backorder_approvals:approvals} : {})});
+      if(error) { if (status >= 400 && status < 500) setConvertApproval(null); throw error; }
+      setConvertApproval(null); qc.invalidateQueries(); setOperationKey(newOperationKey()); navigate({to:"/faturalar/$id",params:{id:data}});
+    } catch (error) { toast.error(errMsg(error)); } finally { converting.current=false; setBusy(false); }
+  }
+  async function convert(target:"sale_order"|"sale_invoice"|"purchase_invoice") {
+    if (busy || converting.current || convertApproval) return;
+    if (target !== "sale_invoice") { await postConvert(target); return; }
+    if (!companyId || !doc.data) return;
+    setBusy(true);
+    try {
+      const items = [...doc.data.document_items].sort((a,b)=>a.id.localeCompare(b.id)).map(item=>({item_id:item.id,product_id:item.product_id,quantity:Number(item.quantity)}));
+      const plan = await prepareBackorderSale(companyId,items);
+      if (plan.shortages.length) setConvertApproval({shortages:plan.shortages,approvals:Object.fromEntries(plan.items.filter(item=>item.backorder_approved_quantity).map(item=>[item.item_id,item.backorder_approved_quantity!])),key:operationKey});
+      else await postConvert(target);
+    } catch (error) { toast.error(errMsg(error)); } finally {setBusy(false);}
+  }
   async function makeDelivery(){setBusy(true);const {error}=await supabase.rpc("delivery_note_create",{_document_id:id,_recipient:recipient,_address:address,_date:deliveryDate,_description:"",_operation_key:operationKey});setBusy(false);if(error){toast.error(errMsg(error));return;}toast.success("İrsaliye oluşturuldu");setDeliveryOpen(false);qc.invalidateQueries();}
 
   const doc = useQuery({
@@ -130,6 +155,8 @@ function DocDetail() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
+      {convertApproval && <BackorderApprovalDialog shortages={convertApproval.shortages} customer={p?.name ?? "Cari"} customerRequired={!p || /^perakende\s+müşteri/i.test(p.name)} busy={busy} onCancel={()=>setConvertApproval(null)} onConfirm={()=>postConvert("sale_invoice",convertApproval.key,convertApproval.approvals)} />}
+      {d.document_items.some((item) => Number(item.backorder_quantity) > 0) && <BackorderList documentId={id} />}
       <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Can perm="documents.create"><Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button></Can>)}{["sale_invoice","purchase_invoice","pos_sale"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&d.business_partner_id&&hasModule("returns")&&<Can perm="documents.create"><Button variant="outline" onClick={()=>setReturnOpen(true)}>İade oluştur</Button></Can>}{d.type==="pos_sale"&&<><Button variant="outline" onClick={printThermal}>Termal fiş yazdır</Button><select aria-label="Fiş kâğıdı genişliği" className="h-9 rounded-md border bg-background px-2 text-sm" value={paper} onChange={(e)=>{const w=e.target.value==="58"?58:80;setPaper(w);saveReceiptWidth(w);}}><option value={80}>80 mm fiş</option><option value={58}>58 mm fiş</option></select></>}{EINVOICE_DOC_TYPES.includes(d.type)&&!["draft","cancelled"].includes(d.status)&&<Button variant="outline" onClick={()=>setEinvOpen(true)}>e-Fatura / e-Arşiv</Button>}</div>
       {(["sale_invoice", "purchase_invoice", "sales_return", "purchase_return", "pos_sale"].includes(d.type)) && (() => {
         const remaining = Number(d.grand_total) - Number(d.paid_amount);
@@ -165,7 +192,7 @@ function DocDetail() {
       {d.type === "pos_sale" && <div className="thermal-receipt hidden">
         <div className="text-center"><div className="font-semibold">{c?.name ?? companyName}</div><div>{companyAddress}</div><div>{settings.data?.phone}</div>{c?.tax_number && <div>VKN {c.tax_number}</div>}</div>
         <div className="my-1 border-t border-dashed" /><div className="flex justify-between"><span>{d.doc_number}</span><span>{dateTime(d.doc_date)}</span></div><div className="my-1 border-t border-dashed" />
-        {d.document_items.map((it) => <div key={it.id}><div className="break-words">{it.product_name_snapshot}</div><div className="flex justify-between"><span>{qty(it.quantity)} x {money(it.unit_price, d.currency)}</span><span>{money(it.total, d.currency)}</span></div></div>)}
+        {d.document_items.map((it) => <div key={it.id}><div className="break-words">{it.product_name_snapshot}</div>{Number(it.backorder_quantity)>0&&<div className="text-xs">Satışta tedarik bekleyen: {qty(it.backorder_quantity)} {it.product_unit_snapshot}</div>}<div className="flex justify-between"><span>{qty(it.quantity)} x {money(it.unit_price, d.currency)}</span><span>{money(it.total, d.currency)}</span></div></div>)}
         <div className="my-1 border-t border-dashed" /><div className="flex justify-between"><span>KDV</span><span>{money(d.vat_total, d.currency)}</span></div><div className="flex justify-between text-[1.3em] font-bold"><span>TOPLAM</span><span>{money(d.grand_total, d.currency)}</span></div>
         <div className="my-1 border-t border-dashed" /><p className="whitespace-pre-wrap text-center">{settings.data?.receipt_footer || "Teşekkür ederiz"}</p>
       </div>}
@@ -179,7 +206,7 @@ function DocDetail() {
           <tbody>{d.document_items.map((it, i) => { const line = vatBreakdown([{ quantity: Number(it.quantity), unit_price: Number(it.unit_price), discount_rate: Number(it.discount_rate), discount_rate2: Number(it.discount_rate2), discount_rate3: Number(it.discount_rate3), discount_rate4: Number(it.discount_rate4), vat_rate: Number(it.vat_rate) }])[0]; const dl = discountLabels([it.discount_rate, it.discount_rate2, it.discount_rate3, it.discount_rate4]); return (
             <tr key={it.id} className="border-b">
               <td className="num p-2 align-top">{i + 1}</td>
-              <td className="p-2 align-top"><div>{it.product_name_snapshot}</div>{(it.product_sku_snapshot || it.fx_currency) && <div className="num text-[10px] text-muted-foreground">{it.product_sku_snapshot}{it.fx_currency && it.fx_rate ? ` · ${money(it.fx_unit_price, it.fx_currency)} @ ${Number(it.fx_rate).toLocaleString("tr-TR", { minimumFractionDigits: 4 })}` : ""}</div>}</td>
+              <td className="p-2 align-top"><div>{it.product_name_snapshot}</div>{Number(it.backorder_quantity)>0&&<div className="text-[10px] text-muted-foreground">Satışta tedarik bekleyen: {qty(it.backorder_quantity)} {it.product_unit_snapshot}</div>}{(it.product_sku_snapshot || it.fx_currency) && <div className="num text-[10px] text-muted-foreground">{it.product_sku_snapshot}{it.fx_currency && it.fx_rate ? ` · ${money(it.fx_unit_price, it.fx_currency)} @ ${Number(it.fx_rate).toLocaleString("tr-TR", { minimumFractionDigits: 4 })}` : ""}</div>}</td>
               <td className="num whitespace-nowrap p-2 text-right align-top">{qty(it.quantity)} {it.product_unit_snapshot}</td>
               <td className="num whitespace-nowrap p-2 text-right align-top">{money(it.unit_price, d.currency)}</td>
               <td className="num whitespace-nowrap p-2 text-right align-top">{dl.length ? dl.join(" + ") : ""}</td>

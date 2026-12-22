@@ -1,4 +1,5 @@
 import { useDeferredValue, useState } from "react";
+import { BackorderList } from "@/components/documents/BackorderList";
 import { SortHead } from "@/components/SortHead";
 import { ListPagination } from "@/components/ListPagination";
 import type { SortState } from "@/lib/sorting";
@@ -82,6 +83,7 @@ function DocumentsPage() {
 
   return (
     <div className="space-y-4">
+      <BackorderList />
       <div className="flex flex-wrap items-center gap-3">
         <Select value={type} onValueChange={setType}>
           <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>

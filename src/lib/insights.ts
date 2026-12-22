@@ -65,14 +65,15 @@ export function purchaseSuggestions(
   const out: Suggestion[] = [];
   for (const p of products) {
     if (!p.is_active) continue;
-    const stock = Number(p.quantity),
-      critical = Number(p.critical_stock_level);
-    if (critical > MAX_SANE_CRITICAL) continue;
+    const stock = Number(p.quantity);
+    const configuredCritical = Number(p.critical_stock_level);
+    if (configuredCritical > MAX_SANE_CRITICAL && stock >= 0) continue;
+    const critical = configuredCritical > MAX_SANE_CRITICAL ? 0 : configuredCritical;
     const sold = Math.max(0, soldByProduct.get(p.id) ?? 0);
     const dailyRate = sold / periodDays;
     const incoming = incomingByProduct.get(p.id) ?? 0;
     if (stock > critical && !(dailyRate > 0 && stock < dailyRate * coverDays)) continue;
-    if (critical <= 0 && sold <= 0) continue;
+    if (critical <= 0 && sold <= 0 && stock >= 0) continue;
     const target = Math.max(critical * 2, Math.ceil(dailyRate * coverDays));
     const suggested = Math.max(0, Math.ceil(target - stock - incoming));
     if (suggested > 0)

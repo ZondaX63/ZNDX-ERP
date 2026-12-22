@@ -5,6 +5,7 @@ import { useState, useEffect, useMemo, useDeferredValue } from "react";
 import { ListPagination, usePagination } from "@/components/ListPagination";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { openBackorderQuantities } from "@/lib/backorders";
 import { Plus, Search, Pencil, ArrowUpDown, Tags, Trash2 } from "lucide-react";
 import { safeDelete } from "@/lib/safe-delete";
 import { toast } from "sonner";
@@ -378,7 +379,7 @@ function ProductsPage({
                       {qty(p.quantity)} {p.unit}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {low(p) ? "Kritik stok" : "Normal stok"}
+                      {Number(p.quantity) < 0 ? "Sipariş verilecek" : low(p) ? "Kritik stok" : "Normal stok"}
                     </div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right">
@@ -473,6 +474,8 @@ function ProductsPage({
 function StockDialog({ product, onClose }: { product: Product; onClose: () => void }) {
   const companyId = useCompanyId();
   const qc = useQueryClient();
+  const backorders = useQuery({ queryKey: ["product-backorder-open",companyId,product.id], queryFn: () => openBackorderQuantities(companyId,product.id) });
+  const pending = backorders.data?.get(product.id) ?? 0;
   const [opKey] = useState(newOperationKey);
   const [type, setType] = useState<"manual_in" | "manual_out" | "inventory_count">("manual_in");
   const [amount, setAmount] = useState("");
@@ -499,6 +502,10 @@ function StockDialog({ product, onClose }: { product: Product; onClose: () => vo
     qc.invalidateQueries({ queryKey: ["product-catalog", companyId] });
     qc.invalidateQueries({ queryKey: ["critical-stock", companyId] });
     qc.invalidateQueries({ queryKey: ["recent-stock", companyId] });
+    qc.invalidateQueries({ queryKey: ["sale-backorders", companyId] });
+    qc.invalidateQueries({ queryKey: ["purchase-suggest", companyId] });
+    qc.invalidateQueries({ queryKey: ["inventory-workspace", companyId] });
+    qc.invalidateQueries({ queryKey: ["product-backorder-open", companyId] });
     onClose();
   }
 
@@ -515,6 +522,7 @@ function StockDialog({ product, onClose }: { product: Product; onClose: () => vo
               {qty(product.quantity)} {product.unit}
             </span>
           </p>
+          {pending > 0 && <p className="text-sm text-warning">Teslim bekleyen {qty(pending)} {product.unit} · Fiziki stok {qty(Number(product.quantity)+pending)} {product.unit}</p>}
           <Field label="Hareket türü">
             <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
               <SelectTrigger>
@@ -527,7 +535,7 @@ function StockDialog({ product, onClose }: { product: Product; onClose: () => vo
               </SelectContent>
             </Select>
           </Field>
-          <Field label={type === "inventory_count" ? "Sayılan miktar" : "Miktar"}>
+          <Field label={type === "inventory_count" ? "Sayılan fiziki miktar" : "Miktar"}>
             <Input
               type="number"
               step="0.001"

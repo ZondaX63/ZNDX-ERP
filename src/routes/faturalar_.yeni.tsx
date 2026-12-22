@@ -1,11 +1,11 @@
 import { dateInputToIso } from "@/lib/format";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Database, Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
 import { useCompanyId } from "@/lib/company";
 import { RatesBar } from "@/components/RatesBar";
@@ -41,8 +41,11 @@ import {
 } from "@/components/ui/table";
 
 import { productPricing, discountedCost } from "@/lib/product-pricing";
+import { prepareBackorderSale, type Shortage } from "@/lib/backorders";
+import { BackorderApprovalDialog } from "@/components/documents/BackorderApprovalDialog";
 type Product = Tables<"products">;
 type Partner = Tables<"business_partners">;
+type DocumentArgs = Database["public"]["Functions"]["document_create"]["Args"];
 const TYPES = Object.keys(DOC_TYPE_LABEL);
 
 export const Route = createFileRoute("/faturalar_/yeni")({
@@ -104,6 +107,10 @@ function NewDocForm() {
   const [lines, setLines] = useState<Line[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const [approval, setApproval] = useState<{ args: DocumentArgs; shortages: Shortage[]; fingerprint: string } | null>(null);
+  const attempt = useRef<{ args: DocumentArgs; fingerprint: string } | null>(null);
+  const checking = useRef(false);
+  const posting = useRef(false);
   const [opKey] = useState(newOperationKey);
   const side = docSide(type);
   const rates = useLatestRates();
@@ -153,6 +160,11 @@ function NewDocForm() {
       toast.error("Fiyat için gerekli kur yok; önce kurları güncelleyin");
       return;
     }
+    if (type === "sale_invoice" && lines.some((line) => line.product.id === p.id)) {
+      setLines((previous) => previous.map((line) => line.product.id === p.id ? { ...line, quantity: String(Math.round((Number(line.quantity) + 1) * 10000) / 10000) } : line));
+      setQ("");
+      return;
+    }
     const disc = partner && side === "sale" ? Number(partner.discount1) : 0;
     setLines((ls) => [
       ...ls,
@@ -190,7 +202,26 @@ function NewDocForm() {
     "purchase_return",
   ].includes(type);
 
+  async function postDocument(args: DocumentArgs, fingerprint: string) {
+    if (posting.current) return;
+    posting.current = true;
+    setBusy(true);
+    attempt.current = { args, fingerprint };
+    try {
+      const { data, error, status } = await supabase.rpc("document_create", args);
+      if (error) {
+        if (status >= 400 && status < 500) { attempt.current = null; setApproval(null); }
+        throw error;
+      }
+      setApproval(null);
+      toast.success("Belge kaydedildi");
+      qc.invalidateQueries();
+      navigate({ to: "/faturalar/$id", params: { id: data as string } });
+    } catch (error) { toast.error(errMsg(error)); }
+    finally { posting.current = false; setBusy(false); }
+  }
   async function save() {
+    if (busy || approval || checking.current || posting.current) return;
     if (!partnerId) {
       toast.error("Cari seçin");
       return;
@@ -203,30 +234,34 @@ function NewDocForm() {
       toast.error("İskontolar 0 ile 100 arasında olmalı");
       return;
     }
-    setBusy(true);
-    const { data, error } = await supabase.rpc("document_create", {
+    const items = lines.map((l, i) => ({ product_id: l.product.id, ...parsed[i]! }));
+    const fingerprint = JSON.stringify({ companyId, type, partnerId, docDate, dueDate, description, items, opKey });
+    if (attempt.current?.fingerprint === fingerprint) { await postDocument(attempt.current.args, fingerprint); return; }
+    const args: DocumentArgs = {
       _company_id: companyId,
       _type: type as never,
       _business_partner_id: partnerId,
       _doc_date: dateInputToIso(docDate),
       _due_date: (dueDate ? new Date(`${dueDate}T23:59:59`).toISOString() : null) as never,
       _description: description,
-      _items: lines.map((l, i) => ({ product_id: l.product.id, ...parsed[i] })),
+      _items: items,
       _operation_key: opKey,
       _approve: true,
-    });
-    setBusy(false);
-    if (error) {
-      toast.error(errMsg(error));
-      return;
-    }
-    toast.success("Belge kaydedildi");
-    qc.invalidateQueries();
-    navigate({ to: "/faturalar/$id", params: { id: data as string } });
+    };
+    if (type !== "sale_invoice") { await postDocument(args, fingerprint); return; }
+    checking.current = true;
+    setBusy(true);
+    try {
+      const plan = await prepareBackorderSale(companyId, items);
+      if (plan.shortages.length) setApproval({ args: { ...args, _items: plan.items }, shortages: plan.shortages, fingerprint });
+      else await postDocument(args, fingerprint);
+    } catch (error) { toast.error(errMsg(error)); }
+    finally { checking.current = false; setBusy(false); }
   }
 
   return (
     <div className="space-y-5">
+      {approval && <BackorderApprovalDialog shortages={approval.shortages} customer={partner?.name ?? "Cari"} customerRequired={!partner || /^perakende\s+müşteri/i.test(partner.name)} busy={busy} onCancel={() => setApproval(null)} onConfirm={() => postDocument(approval.args, approval.fingerprint)} />}
       <RatesBar />
       <div className="grid gap-4 rounded-xl border bg-card p-5 md:grid-cols-4">
         <div className="space-y-1.5">
